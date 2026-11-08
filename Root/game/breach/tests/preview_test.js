@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const DIR = path.join(__dirname, '..');
-const code = fs.readFileSync(path.join(DIR, 'game', 'breach.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = fs.readFileSync(path.join(DIR, 'game', 'breach.html'), 'utf8').match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1];
 
 function makeCtx() {
   const t = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), createRadialGradient: () => ({ addColorStop() {} }) };

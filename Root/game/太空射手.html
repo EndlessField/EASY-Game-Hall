@@ -25,22 +25,37 @@
         --radius: 16px;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { height: 100%; }
+    /* 整个窗口锁死：永远是「一屏」，页面本身不产生任何滚动条。
+       这样打到紧张时空格 / 方向键不会把页面带着上下滚。 */
+    html, body { height: 100%; width: 100%; overflow: hidden; overscroll-behavior: none; }
     body {
         font-family: 'HarmonyOS_Sans_SC_Black', 'Segoe UI', system-ui, sans-serif;
         background: radial-gradient(1200px 800px at 70% -10%, #1a1040 0%, transparent 60%),
                     radial-gradient(1000px 700px at -10% 110%, #062036 0%, transparent 55%),
                     var(--bg);
         color: var(--txt);
-        min-height: 100vh;
-        overflow-x: hidden;
-        overflow-y: auto;
         user-select: none;
+        position: fixed; inset: 0;
     }
-    .app { max-width: 1440px; margin: 0 auto; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; min-height: 100vh; }
+    /* 高度用「减去固定占位」的方式分配，任何窗口尺寸都不会溢出：
+       header 与 footer 各占固定一份，其余全部留给 .layout。 */
+    .app {
+        height: 100%;
+        max-width: 1440px; margin: 0 auto;
+        padding: 10px 16px 10px;
+        display: flex; flex-direction: column; gap: 9px;
+        overflow: hidden;
+    }
+    .layout, .stage, .canvas-wrap, .side, .card, .ach-list { min-height: 0; }
+    /* 左右两侧栏的「竖向堆叠」只由 explicit grid 决定，不靠 auto-placement：
+       原来三块子元素 + 两列模板会把成就栏挤到第二行、横跨整个宽度，
+       结果游戏画面只剩半屏高（这次一并修掉）。 */
+    .layout > .stage { grid-column: 1; grid-row: 1 / span 2; }
+    .layout > .side-status { grid-column: 2; grid-row: 1; }
+    .layout > .side-ach { grid-column: 2; grid-row: 2; }
 
     /* ---------- Header ---------- */
-    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    header { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 10px; flex: 0 0 auto; }
     .brand { display: flex; align-items: baseline; gap: 12px; }
     .brand h1 {
         font-size: clamp(1.3rem, 2.6vw, 1.9rem);
@@ -65,10 +80,17 @@
     .icon-btn.active { background: rgba(52, 211, 153, .15); border-color: rgba(52, 211, 153, .5); color: var(--green); }
 
     /* ---------- Layout ---------- */
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 14px; align-items: stretch; flex: 1; min-height: 0; }
-
+    .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        grid-auto-rows: minmax(0, 1fr);
+        gap: 14px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
     /* ---------- Stage ---------- */
-    .stage { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+    .stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
     .canvas-wrap {
         position: relative; width: 100%;
         border-radius: var(--radius);
@@ -76,10 +98,18 @@
         border: 1px solid var(--line);
         box-shadow: 0 20px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(34, 211, 238, .05), 0 0 60px rgba(124, 58, 237, .08);
         background: #030614;
-        flex: 1; min-height: 0;
+        flex: 1 1 auto; min-height: 0;
         display: flex; align-items: center; justify-content: center;
     }
-    canvas { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; cursor: crosshair; }
+    /* 画布本身按 4:3 等比缩放，永远完整落在可视区内（不裁切、不撑高页面） */
+    canvas {
+        display: block; width: 100%; height: 100%;
+        object-fit: contain; object-position: center;
+        touch-action: none; cursor: crosshair;
+    }
+    .stage.fs { position: fixed; inset: 0; z-index: 60; padding: 0; background: #030614; border-radius: 0; }
+    .stage.fs .canvas-wrap { border-radius: 0; border: none; }
+    .stage.fs .mobile-bar { display: none; }
 
     /* ---------- Overlays ---------- */
     .overlay {
@@ -147,7 +177,7 @@
     .m-btn.active { background: rgba(52, 211, 153, .25); border-color: var(--green); color: var(--green); }
 
     /* ---------- Panels ---------- */
-    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
+    .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow: hidden; }
     .card {
         background: var(--panel);
         border: 1px solid var(--line);
@@ -195,7 +225,7 @@
         font-size: .75rem; font-weight: bold;
     }
 
-    .ach-list { display: flex; flex-direction: column; gap: 9px; max-height: 560px; overflow-y: auto; padding-right: 4px; flex: 1; min-height: 0; }
+    .ach-list { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; padding-right: 4px; flex: 1 1 auto; min-height: 0; overscroll-behavior: contain; }
     .ach-list::-webkit-scrollbar { width: 6px; }
     .ach-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 255, .25); border-radius: 3px; }
     .ach {
@@ -226,6 +256,35 @@
     .ach.unlocked .pb > div { background: linear-gradient(90deg, var(--amber), #f59e0b); }
     .ach .cnt { font-size: .66rem; color: var(--dim); margin-top: 4px; }
 
+    /* ---------- 难度选择 ---------- */
+    .diff-row { display: flex; flex-direction: column; gap: 7px; align-items: center; }
+    .diff-label { font-size: .72rem; letter-spacing: 3px; color: var(--dim); }
+    .diff-seg {
+        display: flex; gap: 6px; padding: 5px;
+        background: rgba(148, 163, 255, .07);
+        border: 1px solid var(--line); border-radius: 14px;
+    }
+    .diff-btn {
+        font-family: inherit; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        padding: 8px 18px; border-radius: 10px; border: 1px solid transparent;
+        background: transparent; color: var(--dim); font-size: .92rem;
+        transition: background .15s, color .15s, border-color .15s, transform .12s;
+    }
+    .diff-btn small { font-size: .64rem; opacity: .8; letter-spacing: .5px; }
+    .diff-btn:hover { color: var(--txt); background: rgba(148, 163, 255, .1); }
+    .diff-btn.active {
+        color: #04121a; font-weight: bold; transform: translateY(-1px);
+        background: linear-gradient(135deg, #7df9ff, #22d3ee);
+        border-color: rgba(125, 249, 255, .8);
+        box-shadow: 0 6px 18px rgba(34, 211, 238, .3);
+    }
+    .diff-btn[data-diff="easy"].active { background: linear-gradient(135deg, #86efac, #34d399); box-shadow: 0 6px 18px rgba(52, 211, 153, .3); border-color: rgba(134, 239, 172, .8); }
+    .diff-btn[data-diff="normal"].active { background: linear-gradient(135deg, #93c5fd, #60a5fa); box-shadow: 0 6px 18px rgba(96, 165, 250, .3); border-color: rgba(147, 197, 253, .8); }
+    .diff-btn[data-diff="hard"].active { background: linear-gradient(135deg, #fdba74, #fb923c); box-shadow: 0 6px 18px rgba(251, 146, 60, .3); border-color: rgba(253, 186, 116, .8); }
+    .diff-btn.active small { opacity: .95; }
+    .diff-hint { font-size: .74rem; color: #64748b; text-align: center; line-height: 1.5; }
+
     /* ---------- Toast ---------- */
     .toast {
         position: fixed; top: 18px; right: 18px; z-index: 100;
@@ -242,28 +301,74 @@
     .toast .t-ds { color: var(--dim); font-size: .8rem; margin-top: 2px; }
 
     footer {
-        text-align: center; color: var(--dim); font-size: .78rem; margin-top: 6px;
-        letter-spacing: 1px; opacity: .8;
+        text-align: center; color: var(--dim); font-size: .78rem; margin-top: 0;
+        letter-spacing: 1px; opacity: .8; flex: 0 0 auto; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis;
     }
 
-    /* ---------- Responsive ---------- */
+    /* ---------- Responsive ----------
+       关键约定：任何宽度都不再让页面滚动。
+       窗口变窄时只做两件事：① 侧栏整体挪到画布下方并各自内部滚动；② 顶部/底部压缩。 */
+    @media (max-width: 1280px) {
+        /* 1366×768 这类屏：把侧栏收窄，换更多游戏画面宽度 */
+        .layout { grid-template-columns: minmax(0, 1fr) 258px; gap: 10px; }
+        .stat-cell { padding: 8px 6px; }
+        .stat-cell .v { font-size: 1.3rem; }
+    }
+    @media (max-width: 1180px) {
+        .layout { grid-template-columns: minmax(0, 1fr) 272px; }
+        .card { padding: 11px 12px; }
+        .diff-btn { padding: 7px 12px; }
+    }
     @media (max-width: 1080px) {
-        body { overflow-y: auto; }
-        .app { height: auto; min-height: 100vh; }
-        .layout { grid-template-columns: 1fr; flex: none; }
-        .side { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-        .canvas-wrap { flex: none; }
-        canvas { height: auto; }
+        .app { padding: 8px 10px; gap: 7px; }
+        .layout {
+            grid-template-columns: 1fr;
+            grid-template-rows: minmax(0, 1fr) minmax(0, 0.52fr);
+            grid-auto-rows: auto;
+            gap: 8px;
+        }
+        .layout > .stage { grid-column: 1; grid-row: 1; }
+        .layout > .side-status { grid-column: 1; grid-row: 2; }
+        .layout > .side-ach { grid-column: 1; grid-row: 3; }
+        .stage { min-height: 0; }
+        .side { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 8px; overflow: hidden; }
+        .side .card { overflow: hidden; min-height: 0; }
+        .side .card .stats-grid { grid-template-columns: repeat(3, 1fr); }
+        .ach-list { overflow-y: auto; }
+        footer { display: none; }
     }
     @media (max-width: 720px) {
-        .side { grid-template-columns: 1fr; }
+        .side { display: none; }
+        .layout { grid-template-rows: minmax(0, 1fr); grid-auto-rows: 0; }
+        .layout > .stage { grid-row: 1; }
         .mobile-bar { display: flex; }
-        .head-actions .icon-btn:last-child { display: none; } /* hide fullscreen on mobile */
+        .head-actions .icon-btn:last-child { display: none; }
+        .brand .ver { display: none; }
+        .brand h1 { font-size: 1.1rem; }
+        .diff-btn { padding: 7px 10px; font-size: .86rem; }
+        .diff-btn small { display: none; }
+        .overlay { gap: 10px; padding: 12px; }
     }
-    /* 大屏（1920x1080 100% 缩放）：整页固定视口高度，无滚动条完整显示 */
-    @media (min-width: 1081px) and (min-height: 900px) {
-        body { height: 100vh; overflow: hidden; }
-        .app { height: 100vh; }
+    /* 高度吃紧时优先保游戏画面：先压缩间距，再折掉「操作」卡，最后藏成就列表 */
+    @media (max-height: 720px) {
+        .app { padding: 6px 12px; gap: 6px; }
+        header .brand h1 { font-size: 1.15rem; }
+        .card { padding: 9px 11px; }
+        .controls-grid { font-size: .78rem; gap: 5px 10px; }
+        .key { min-width: 28px; height: 22px; font-size: .68rem; }
+        .stat-cell .v { font-size: 1.2rem; }
+    }
+    @media (max-height: 700px) {
+        .side .card-controls { display: none; }
+        .side .card-status h3 { display: none; }
+        .side .ach-list { display: none; }
+    }
+    @media (max-height: 640px) {
+        .side { display: none; }
+        .layout > .stage { grid-row: 1; }
+        .app { padding: 4px 8px; gap: 4px; }
+        header { display: none; }
     }
 </style>
 </head>
@@ -272,11 +377,11 @@
     <header>
         <div class="brand">
             <h1><i class="fas fa-rocket"></i> 太空射手</h1>
-            <span class="ver">v5.0 全新重制</span>
+            <span class="ver">v5.1 · 难度可选</span>
         </div>
         <div class="head-actions">
             <button class="icon-btn" id="btnMute" title="声音开关"><i class="fas fa-volume-up"></i></button>
-            <button class="icon-btn" id="btnFs" title="全屏"><i class="fas fa-expand"></i></button>
+            <button class="icon-btn" id="btnFs" title="放大画面（F）"><i class="fas fa-expand"></i></button>
         </div>
     </header>
 
@@ -292,10 +397,19 @@
                         <span>历史最高 <b id="best-start">0</b></span>
                         <span>成就 <b id="ach-start">0/8</b></span>
                     </div>
+                    <div class="diff-row">
+                        <span class="diff-label">难度</span>
+                        <div class="diff-seg" id="diffSeg">
+                            <button class="diff-btn" data-diff="easy" type="button">简单<small>5 条命 · 慢弹幕</small></button>
+                            <button class="diff-btn" data-diff="normal" type="button">普通<small>4 条命 · 标准</small></button>
+                            <button class="diff-btn" data-diff="hard" type="button">困难<small>3 条命 · 高压</small></button>
+                        </div>
+                        <div class="diff-hint" id="diffHint"></div>
+                    </div>
                     <div class="btn-row">
                         <button class="btn" id="btnStart"><i class="fas fa-play"></i> 开始游戏</button>
                     </div>
-                    <div class="sub" style="font-size:.8rem; color:#64748b;">WASD / 方向键移动 · 空格射击 · P 暂停</div>
+                    <div class="sub" style="font-size:.8rem; color:#64748b;">WASD / 方向键移动 · 空格射击 · P 暂停 · F 放大画面</div>
                 </div>
 
                 <div class="overlay hidden" id="ovPause">
@@ -328,8 +442,8 @@
             </div>
         </section>
 
-        <aside class="side">
-            <div class="card">
+        <aside class="side side-status">
+            <div class="card card-status">
                 <h3><i class="fas fa-gauge-high"></i> 状态</h3>
                 <div class="stats-grid">
                     <div class="stat-cell"><div class="v cyan" id="sScore">0</div><div class="l">得分</div></div>
@@ -346,7 +460,7 @@
                 <div class="buff-list" id="buffList"></div>
             </div>
 
-            <div class="card">
+            <div class="card card-controls">
                 <h3><i class="fas fa-gamepad"></i> 操作</h3>
                 <div class="controls-grid">
                     <span><span class="key">WASD</span> / <span class="key">↑←↓→</span></span><span>移动飞船</span>
@@ -358,15 +472,15 @@
             </div>
         </aside>
 
-        <aside class="side">
-            <div class="card">
+        <aside class="side side-ach">
+            <div class="card card-ach">
                 <h3><i class="fas fa-trophy"></i> 成就 <span style="color:var(--dim);letter-spacing:0;margin-left:auto;font-size:.7rem;" id="achCount">0/8</span></h3>
                 <div class="ach-list" id="achList"></div>
             </div>
         </aside>
     </div>
 
-    <footer>Printf("%s","Hello world.") 开发 · 太空射手 重制版 · 祝你好运，飞行员</footer>
+    <footer>Printf("%s","Hello world.") 开发 · 太空射手 v5.1 · 三档难度 · 祝你好运，飞行员</footer>
 </div>
 
 <div class="toast" id="toast">
@@ -399,13 +513,39 @@ const TAU = Math.PI * 2;
 /* ---------------- 存档 ---------------- */
 const SAVE = (() => {
     try {
-        return Object.assign({ high: 0, ach: [], muted: false },
+        return Object.assign({ high: 0, ach: [], muted: false, diff: 'easy' },
             JSON.parse(localStorage.getItem('space-shooter-save') || '{}'));
-    } catch (e) { return { high: 0, ach: [], muted: false }; }
+    } catch (e) { return { high: 0, ach: [], muted: false, diff: 'easy' }; }
 })();
+if (!SAVE.diff || !{ easy: 1, normal: 1, hard: 1 }[SAVE.diff]) SAVE.diff = 'easy';
 function persist() {
     try { localStorage.setItem('space-shooter-save', JSON.stringify(SAVE)); } catch (e) {}
 }
+
+/* ---------------- 难度 ----------------
+   三个档位只调「敌人的压迫感」和「容错率」，不改玩家自己的火力手感，
+   所以简单档照样能打爽，只是不容易被打死。 */
+const DIFF = {
+    easy: {
+        key: 'easy', name: '简单',
+        desc: '慢半拍：弹幕更慢更稀、敌机更脆，5 条命、受击后保护 2.2s，道具掉得更多',
+        lives: 5, ehp: 0.7, espeed: 0.85, espd: 0.78, efire: 1.55,
+        eb: 0.8, spawnGap: 1.45, spawnCap: 0.75, bossHp: 0.62, pickup: 34, invuln: 2.2, score: 0.8
+    },
+    normal: {
+        key: 'normal', name: '普通',
+        desc: '标准节奏：4 条命、受击后保护 1.6s，比原版火力略微收敛',
+        lives: 4, ehp: 0.85, espeed: 0.92, espd: 0.9, efire: 1.22,
+        eb: 0.92, spawnGap: 1.18, spawnCap: 0.9, bossHp: 0.82, pickup: 30, invuln: 1.6, score: 1
+    },
+    hard: {
+        key: 'hard', name: '困难',
+        desc: '原版强度：3 条命、受击保护 1.2s，敌机更凶，留给老飞行员',
+        lives: 3, ehp: 1, espeed: 1, espd: 1, efire: 1,
+        eb: 1, spawnGap: 1, spawnCap: 1, bossHp: 1, pickup: 26, invuln: 1.2, score: 1.25
+    }
+};
+function diffOf() { return DIFF[SAVE.diff] || DIFF.easy; }
 
 /* ---------------- DOM ---------------- */
 const $ = id => document.getElementById(id);
@@ -577,6 +717,68 @@ ACH.forEach(a => {
     a.check = () => a.value() >= a.target;
 });
 
+/* ---------------- 难度 UI 与窗口适配 ---------------- */
+function syncDiffUI() {
+    const df = diffOf();
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+        const on = btn.getAttribute('data-diff') === df.key;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const hint = $('diffHint');
+    if (hint) hint.textContent = df.desc;
+}
+function setDiff(key) {
+    if (!DIFF[key] || SAVE.diff === key) { syncDiffUI(); return; }
+    SAVE.diff = key;
+    persist();
+    syncDiffUI();
+    Sfx.click();
+    // 局中途换档：先回到开始界面，避免「打到一半规则变了」
+    if (state === 'playing' || state === 'paused') {
+        state = 'idle';
+        ovPause.classList.add('hidden');
+        ovStart.classList.remove('hidden');
+        updateDOM();
+    }
+}
+document.querySelectorAll('.diff-btn').forEach(btn => {
+    btn.addEventListener('click', () => { Sfx.ensure(); setDiff(btn.getAttribute('data-diff')); });
+});
+
+/* 画面放大（F / 顶栏按钮）：只把画布那一栏铺满窗口，侧栏收起，
+   页面本身依旧不滚动；再按一次恢复三栏布局。 */
+const stageEl = document.querySelector('.stage');
+function toggleFocus() {
+    const on = stageEl.classList.toggle('fs');
+    $('btnFs').classList.toggle('active', on);
+    fitCanvas();
+    Sfx.click();
+    return on;
+}
+/* WebView2 里 100% 缩放的画布可能是模糊的：让 canvas 的 CSS 尺寸
+   跟它实际可显示的 4:3 区域严格一致，避免信箱黑边和模糊拉伸。 */
+let lastCanvasW = 0, lastCanvasH = 0;
+function fitCanvas() {
+    const wrap = canvas.parentElement;
+    if (!wrap) return;
+    const aw = wrap.clientWidth, ah = wrap.clientHeight;
+    if (!aw || !ah) return;
+    const s = Math.min(aw / W, ah / H);
+    const w = Math.floor(W * s), h = Math.floor(H * s);
+    if (w === lastCanvasW && h === lastCanvasH) return;
+    lastCanvasW = w; lastCanvasH = h;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+}
+window.addEventListener('resize', () => { lastCanvasW = lastCanvasH = 0; fitCanvas(); });
+if (window.ResizeObserver) {
+    try {
+        const ro = new ResizeObserver(() => { lastCanvasW = lastCanvasH = 0; fitCanvas(); });
+        ro.observe(canvas.parentElement);
+    } catch (e) {}
+}
+
 /* ---------------- 星空 & 星云 ---------------- */
 const stars = [];
 for (let i = 0; i < 3; i++) {
@@ -658,12 +860,13 @@ function spawnWeights() {
     return w;
 }
 function spawnEnemy(type) {
-    const d = ENEMY[type];
-    const spdMul = 1 + level * 0.02;
+    const d = ENEMY[type], df = diffOf();
+    const spdMul = (1 + level * 0.02) * df.espeed;
+    const hp = Math.max(1, Math.round(d.hp * df.ehp));
     const e = {
-        type, hp: d.hp, maxHp: d.hp, spd: d.spd * spdMul, score: d.score, r: d.r, color: d.color,
+        type, hp, maxHp: hp, spd: d.spd * spdMul, score: d.score, r: d.r, color: d.color,
         x: rnd(d.r + 10, W - d.r - 10), y: -d.r - 20, hitFlash: 0,
-        fireT: rnd(1, 3), t: rnd(0, TAU), x0: 0, dive: false, target: 0
+        fireT: rnd(1, 3) * df.efire, t: rnd(0, TAU), x0: 0, dive: false, target: 0
     };
     if (type === 'suicide') e.spd *= 1.4;
     enemies.push(e);
@@ -678,10 +881,12 @@ function spawnWave() {
 }
 function shootAimed(from, spd, color, r) {
     const a = Math.atan2(player.y - from.y, player.x - from.x);
-    eb.push({ x: from.x, y: from.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, r: r || 5, color: color || '#f87171' });
+    const v = spd * diffOf().eb;
+    eb.push({ x: from.x, y: from.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: r || 5, color: color || '#f87171' });
 }
 function shootHoming(from) {
-    eb.push({ x: from.x, y: from.y, vx: 0, vy: 130, r: 6, color: '#22d3ee', homing: true, turn: 2.6, life: 7, target: null });
+    const v = 130 * diffOf().eb;
+    eb.push({ x: from.x, y: from.y, vx: 0, vy: v, r: 6, color: '#22d3ee', homing: true, turn: 2.6 * diffOf().espeed, life: 7, target: null });
 }
 
 /* ---------------- Boss ---------------- */
@@ -693,7 +898,8 @@ function beginBossWarn() {
     setTimeout(() => bannerBoss.classList.remove('show'), 3000);
 }
 function spawnBoss() {
-    const hp = 60 + level * 18;
+    const df = diffOf();
+    const hp = Math.round((48 + level * 14) * df.bossHp);
     boss = {
         x: W / 2, y: -70, r: 55, hp, maxHp: hp,
         name: BOSS_NAMES[Math.floor(level / 5) - 1] || '虚空霸主',
@@ -712,11 +918,12 @@ function updateBoss(dt) {
     }
     if (!boss || boss.dying) return;
     const b = boss;
+    const df = diffOf();
     b.t += dt;
     b.hitFlash = Math.max(0, b.hitFlash - dt);
     // 入场与游走
     b.y += (100 - b.y) * Math.min(1, dt * 1.2);
-    b.x += 46 * b.dir * dt;
+    b.x += 46 * b.dir * df.espeed * dt;
     if (b.x < b.r + 30) b.dir = 1;
     if (b.x > W - b.r - 30) b.dir = -1;
     // 相位
@@ -726,54 +933,54 @@ function updateBoss(dt) {
     const bx = b.x, by = b.y + b.r * 0.5;
     if (b.phase === 1) {
         if (b.fireT <= 0) {
-            b.fireT = 1.3;
+            b.fireT = 1.3 * df.efire;
             for (let i = -1; i <= 1; i++) {
                 const a = Math.atan2(player.y - by, player.x - bx) + i * 0.18;
-                eb.push({ x: bx, y: by, vx: Math.cos(a) * (150 + level * 6), vy: Math.sin(a) * (150 + level * 6), r: 6, color: '#f87171' });
+                eb.push({ x: bx, y: by, vx: Math.cos(a) * (150 + level * 6) * df.eb, vy: Math.sin(a) * (150 + level * 6) * df.eb, r: 6, color: '#f87171' });
             }
             Sfx.hit();
         }
         if (b.skillT <= 0) {
-            b.skillT = 3.4;
+            b.skillT = 3.4 * df.efire;
             for (let i = 0; i < 8; i++) {
                 const a = i * TAU / 8;
-                eb.push({ x: bx, y: by, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, r: 5, color: '#c084fc' });
+                eb.push({ x: bx, y: by, vx: Math.cos(a) * 120 * df.eb, vy: Math.sin(a) * 120 * df.eb, r: 5, color: '#c084fc' });
             }
         }
     } else if (b.phase === 2) {
         if (b.spiralT > 0) {
             b.spiralT -= dt;
             b.spiralA += 0.45;
-            eb.push({ x: bx, y: by, vx: Math.cos(b.spiralA) * 150, vy: Math.sin(b.spiralA) * 150, r: 5, color: '#f472b6' });
+            eb.push({ x: bx, y: by, vx: Math.cos(b.spiralA) * 150 * df.eb, vy: Math.sin(b.spiralA) * 150 * df.eb, r: 5, color: '#f472b6' });
         } else {
             b.spiralWait -= dt;
-            if (b.spiralWait <= 0) { b.spiralT = 1.1; b.spiralWait = 1.5; }
+            if (b.spiralWait <= 0) { b.spiralT = 1.1; b.spiralWait = 1.5 * df.efire; }
         }
         if (b.fireT <= 0) {
-            b.fireT = 1.0;
+            b.fireT = 1.0 * df.efire;
             const a = Math.atan2(player.y - by, player.x - bx);
-            eb.push({ x: bx, y: by, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230, r: 7, color: '#fb923c' });
+            eb.push({ x: bx, y: by, vx: Math.cos(a) * 230 * df.eb, vy: Math.sin(a) * 230 * df.eb, r: 7, color: '#fb923c' });
         }
-        if (b.homingT <= 0) { b.homingT = 3; shootHoming({ x: bx, y: by }); }
+        if (b.homingT <= 0) { b.homingT = 3 * df.efire; shootHoming({ x: bx, y: by }); }
     } else {
         if (b.spiralT > 0) {
             b.spiralT -= dt;
             b.spiralA += 0.55;
-            eb.push({ x: bx, y: by, vx: Math.cos(b.spiralA) * 165, vy: Math.sin(b.spiralA) * 165, r: 5, color: '#f472b6' });
+            eb.push({ x: bx, y: by, vx: Math.cos(b.spiralA) * 165 * df.eb, vy: Math.sin(b.spiralA) * 165 * df.eb, r: 5, color: '#f472b6' });
         } else {
             b.spiralWait -= dt;
-            if (b.spiralWait <= 0) { b.spiralT = 1.4; b.spiralWait = 1.1; }
+            if (b.spiralWait <= 0) { b.spiralT = 1.4; b.spiralWait = 1.1 * df.efire; }
         }
         if (b.fireT <= 0) {
-            b.fireT = 0.85;
+            b.fireT = 0.85 * df.efire;
             const a = Math.atan2(player.y - by, player.x - bx);
-            eb.push({ x: bx, y: by, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 7, color: '#fb923c' });
+            eb.push({ x: bx, y: by, vx: Math.cos(a) * 260 * df.eb, vy: Math.sin(a) * 260 * df.eb, r: 7, color: '#fb923c' });
         }
         if (b.skillT <= 0) {
-            b.skillT = 2.6;
+            b.skillT = 2.6 * df.efire;
             for (let i = 0; i < 14; i++) {
                 const a = i * TAU / 14;
-                eb.push({ x: bx, y: by, vx: Math.cos(a) * 135, vy: Math.sin(a) * 135, r: 5, color: '#c084fc' });
+                eb.push({ x: bx, y: by, vx: Math.cos(a) * 135 * df.eb, vy: Math.sin(a) * 135 * df.eb, r: 5, color: '#c084fc' });
             }
         }
     }
@@ -808,7 +1015,9 @@ const DROP_DEFS = [
     { id: 'magnet', icon: '🧲', name: '磁铁',     color: '#f472b6', w: 6,  act: () => { buffs.magnet = 8; } }
 ];
 function spawnDrop(x, y, forced) {
-    if (!forced && Math.random() > 0.14 * dropRateMul) return;
+    const df = diffOf();
+    const chance = { easy: 0.21, normal: 0.16, hard: 0.12 }[df.key] || 0.16;
+    if (!forced && Math.random() > chance * dropRateMul) return;
     let total = 0; DROP_DEFS.forEach(d => total += d.w);
     let roll = Math.random() * total;
     let def = DROP_DEFS[0];
@@ -838,6 +1047,7 @@ function addScore(pts, x, y) {
 }
 function hitPlayer(dmg, sx, sy) {
     if (player.invuln > 0) return;
+    const df = diffOf();
     if (buffs.shield > 0) {
         buffs.shield = 0;
         player.invuln = 1;
@@ -849,7 +1059,7 @@ function hitPlayer(dmg, sx, sy) {
     }
     lives -= dmg;
     combo = 0; multiplier = 1;
-    player.invuln = 1.6;
+    player.invuln = df.invuln;
     flashRed = 0.35; shake = 12;
     Sfx.hurt();
     burst(player.x, player.y, '#f87171', 16, { spd: 180 });
@@ -986,11 +1196,12 @@ function updateBullets(dt) {
     });
 }
 function updateEnemies(dt) {
+    const df = diffOf();
     if (!bossPending && !(boss && !boss.dying)) {
         dirT -= dt;
         if (dirT <= 0) {
-            dirT = Math.max(0.45, 1.5 - level * 0.07);
-            const cap = Math.min(3 + level, 16);
+            dirT = Math.max(0.45, 1.5 - level * 0.07) * df.spawnGap;
+            const cap = Math.max(3, Math.round(Math.min(4 + level * 1.2, 16) * df.spawnCap));
             if (enemies.length < cap) spawnWave();
         }
     }
@@ -1009,7 +1220,7 @@ function updateEnemies(dt) {
             if (e.y > 70) {
                 e.fireT -= dt;
                 if (e.fireT <= 0) {
-                    e.fireT = Math.max(1.4, 2.4 - level * 0.06);
+                    e.fireT = Math.max(1.4, 2.4 - level * 0.06) * df.efire;
                     shootAimed(e, 180 + level * 8, '#f87171', 5);
                     Sfx.hit();
                 }
@@ -1019,7 +1230,7 @@ function updateEnemies(dt) {
             if (e.y > 80) {
                 e.fireT -= dt;
                 if (e.fireT <= 0) {
-                    e.fireT = Math.max(2.2, 3.2 - level * 0.05);
+                    e.fireT = Math.max(2.2, 3.2 - level * 0.05) * df.efire;
                     shootHoming(e);
                     Sfx.hit();
                 }
@@ -1027,8 +1238,8 @@ function updateEnemies(dt) {
         } else if (e.type === 'suicide') {
             if (!e.dive && (e.y > player.y - 130 || e.t > 4)) e.dive = true;
             if (e.dive) {
-                e.target = lerp(e.target, player.x, Math.min(1, dt * 2.5));
-                e.x += (e.target - e.x) * Math.min(1, dt * 3);
+                e.target = lerp(e.target, player.x, Math.min(1, dt * 2.5 * df.espd));
+                e.x += (e.target - e.x) * Math.min(1, dt * 3 * df.espd);
                 e.y += e.spd * 2.2 * dt;
             } else {
                 e.y += e.spd * dt;
@@ -1052,6 +1263,7 @@ function updateEnemies(dt) {
     enemies = enemies.filter(e => { if (e.hp <= 0) { killEnemy(e); return false; } return true; });
 }
 function updateDrops(dt) {
+    const pickR = player.r + diffOf().pickup;
     drops = drops.filter(d => {
         d.t += dt;
         d.y += d.vy * dt;
@@ -1063,7 +1275,7 @@ function updateDrops(dt) {
                 d.y += (player.y - d.y) / dist * pull;
             }
         }
-        if (Math.hypot(player.x - d.x, player.y - d.y) < player.r + 18) {
+        if (Math.hypot(player.x - d.x, player.y - d.y) < pickR) {
             stats.collects++;
             d.def.act();
             burst(d.x, d.y, d.def.color, 10, { spd: 120 });
@@ -1213,7 +1425,11 @@ function startRun() {
     boss = null; bossPending = false;
     dirT = 1.6; fireTimer = 0; plasmaCd = 0;
     refreshBuffs();
-    lives = maxLives + (unlocked(5) ? 2 : 0);
+    const df = diffOf();
+    // 生命：难度决定基础档（简单 5 / 普通 4 / 困难 3），成就「弑王者」再加 2
+    lives = Math.max(1, maxLives + (df.lives - 3) + (unlocked(5) ? 2 : 0));
+    // 简单档开局先给一个护盾，让新手有个缓冲
+    if (df.key === 'easy') buffs.shield = 8;
     state = 'playing';
     ovStart.classList.add('hidden');
     ovOver.classList.add('hidden');
@@ -1232,7 +1448,8 @@ function gameOver() {
         '<span>最高 <b>' + Math.floor(high) + '</b></span>' +
         '<span>关卡 <b>' + level + '</b></span>' +
         '<span>击杀 <b>' + stats.kills + '</b></span>' +
-        '<span>Boss <b>' + stats.bosses + '</b></span>';
+        '<span>Boss <b>' + stats.bosses + '</b></span>' +
+        '<span>难度 <b>' + diffOf().name + '</b></span>';
     const n = ACH.filter(a => unlocked(a.id)).length;
     $('finalAch').textContent = '已解锁成就 ' + n + ' / ' + ACH.length + (score >= SAVE.high ? ' · 🏅 新纪录！' : '');
     ovOver.classList.remove('hidden');
@@ -1749,15 +1966,20 @@ function frame(now) {
 window.addEventListener('keydown', e => {
     Sfx.ensure();
     keys[e.key] = true;
-    if (e.key === ' ') { fireHeld = true; e.preventDefault(); }
-    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') togglePause();
+    // 游戏内的方向 / 空格一律不许触发页面滚动（这也是「打着打着上下滚」的直接来源）
+    if (e.key === ' ' || e.key === 'Spacebar' || e.key.indexOf('Arrow') === 0) {
+        if (e.key === ' ') fireHeld = true;
+        e.preventDefault();
+    }
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { e.preventDefault(); togglePause(); }
+    if (e.key === 'f' || e.key === 'F') { toggleFocus(); }
     if (e.key === 'm' || e.key === 'M') toggleMute();
-    if (e.key === 'r' || e.key === 'R') { if (state === 'playing' || state === 'paused' || state === 'over') startRun(); }
-    if (e.key === 'Enter' && (state === 'idle' || state === 'over')) startRun();
-});
+    if ((e.key === 'r' || e.key === 'R') && !e.repeat) { if (state === 'playing' || state === 'paused' || state === 'over') startRun(); }
+    if (e.key === 'Enter' && !e.repeat && (state === 'idle' || state === 'over')) startRun();
+}, { passive: false });
 window.addEventListener('keyup', e => {
     keys[e.key] = false;
-    if (e.key === ' ') fireHeld = false;
+    if (e.key === ' ' || e.key === 'Spacebar') fireHeld = false;
 });
 window.addEventListener('blur', () => { if (state === 'playing') togglePause(); });
 document.addEventListener('visibilitychange', () => {
@@ -1777,8 +1999,10 @@ $('btnResume').addEventListener('click', togglePause);
 $('btnRestartP').addEventListener('click', startRun);
 $('btnMute').addEventListener('click', toggleMute);
 $('btnFs').addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen().catch(() => {});
+    const on = toggleFocus();
+    if (on && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    }
 });
 $('mPause').addEventListener('click', togglePause);
 $('mAuto').addEventListener('click', () => {
@@ -1795,7 +2019,9 @@ $('btnMute').innerHTML = SAVE.muted ? '<i class="fas fa-volume-xmark"></i>' : '<
 $('best-start').textContent = Math.floor(SAVE.high).toLocaleString();
 refreshBuffs();
 renderAchList();
+syncDiffUI();
 $('sBest').textContent = Math.floor(SAVE.high).toLocaleString();
+fitCanvas();
 lastNow = performance.now();
 requestAnimationFrame(frame);
 </script>

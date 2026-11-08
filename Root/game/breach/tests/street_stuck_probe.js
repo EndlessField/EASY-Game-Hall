@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
-const code = fs.readFileSync(path.join(__dirname, '..', 'game', 'street.html'), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = fs.readFileSync(path.join(__dirname, '..', 'game', 'street.html'), 'utf8').match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1];
 
 function makeCtx() {
   const t = {

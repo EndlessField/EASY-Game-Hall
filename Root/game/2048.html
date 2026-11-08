@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>2048 · 数字合成</title>
+<style>
+:root{
+  --ink:#07090c;
+  --ink-2:#0b0e13;
+  --panel:#11161d;
+  --panel-2:#0c1117;
+  --line:rgba(255,198,106,.14);
+  --line-2:rgba(255,198,106,.34);
+  --text:#f2ede3;
+  --muted:#a59c8c;
+  --dim:#8b8172;
+  --amber:#ffc15e;
+  --amber-2:#e58d2e;
+  --amber-3:#9e5d1c;
+  --mint:#93e7b4;
+  --red:#ff7a6b;
+  --gap:clamp(6px,1.45vw,10px);
+  --pad:clamp(8px,1.7vw,13px);
+  --tile-size:0px;
+  --radius:16px;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+  --sans:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;
+  --display:"Bahnschrift","DIN Alternate","Segoe UI Variable Display","Microsoft YaHei UI",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%;margin:0}
+html{background-color:#07090c;-webkit-text-size-adjust:100%}
+body{
+  background-color:#07090c;
+  background-image:
+    radial-gradient(860px 580px at 84% -14%,rgba(255,170,64,.12),transparent 66%),
+    radial-gradient(680px 520px at 4% 108%,rgba(110,180,150,.055),transparent 64%),
+    linear-gradient(180deg,#090b0e 0%,#07090c 55%,#080a0d 100%);
+  color:var(--text);
+  font:14px/1.55 var(--sans);
+  overflow-x:hidden;
+  -webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 50% 46%,transparent 54%,rgba(0,0,0,.52) 100%);
+}
+body.modal-open{overflow:hidden}
+button{font:inherit;color:inherit}
+button:focus{outline:none}
+button:focus-visible,.board:focus-visible{
+  outline:2px solid var(--amber);
+  outline-offset:3px;
+}
+svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- 外壳 ---------- */
+.cabinet{
+  position:relative;z-index:1;
+  width:100%;max-width:1160px;min-height:100svh;
+  margin:0 auto;padding:22px 28px 14px;
+  display:flex;flex-direction:column;gap:17px;
+}
+.topbar{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:18px;
+  width:100%;max-width:1000px;margin:0 auto;
+  padding:0 2px 15px;border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.brand-mark{
+  width:42px;height:42px;flex:0 0 42px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;
+  padding:4px;border:1px solid var(--line-2);border-radius:9px;background:#0a0d11;box-shadow:0 5px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.brand-mark i{display:block;border-radius:2px;background:#2a2a27}
+.brand-mark i:nth-child(1){background:#5f4a2d}
+.brand-mark i:nth-child(2){background:#8b6433}
+.brand-mark i:nth-child(3){background:#b97b34}
+.brand-mark i:nth-child(4){background:var(--amber);box-shadow:0 0 0 1px rgba(255,220,164,.28)}
+.brand-copy{min-width:0}
+.brand h1{
+  margin:0;font-family:var(--display);font-size:clamp(34px,4.2vw,48px);font-weight:700;line-height:.86;
+  letter-spacing:-.025em;color:#f4e8d4;
+}
+.brand p{
+  margin:7px 0 0;font-family:var(--mono);font-size:11px;line-height:1;letter-spacing:.16em;
+  color:var(--dim);white-space:nowrap;
+}
+.brand p span{color:var(--amber-3);padding:0 4px}
+.readouts{display:flex;align-items:stretch;gap:9px;margin-left:auto}
+.readout{
+  position:relative;min-width:94px;padding:7px 13px 9px;
+  border:1px solid var(--line);border-radius:9px;
+  background:linear-gradient(180deg,#121820,#0a0e13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 20px rgba(0,0,0,.2);
+}
+.readout>span{
+  display:block;font-family:var(--mono);font-size:11px;line-height:1;letter-spacing:.14em;color:var(--dim);
+}
+.readout strong{
+  display:block;margin-top:5px;font-family:var(--display);font-size:24px;font-weight:600;line-height:1;
+  letter-spacing:.02em;font-variant-numeric:tabular-nums;color:#f3eadb;
+}
+.readout strong.bump{animation:number-pop .2s cubic-bezier(.2,.8,.3,1.2)}
+@keyframes number-pop{0%{transform:translateY(1px)}45%{transform:translateY(-2px)}100%{transform:translateY(0)}}
+.readout.best strong{color:var(--amber)}
+.readout.best.is-record{border-color:var(--line-2)}
+.readout.best.is-record::after{
+  content:"NEW";position:absolute;right:7px;top:6px;font-family:var(--mono);font-size:8px;letter-spacing:.12em;
+  color:var(--amber);
+}
+.score-add{
+  position:absolute;right:10px;top:7px;font:600 11px/1 var(--mono);color:var(--amber);opacity:0;
+  pointer-events:none;
+}
+.score-add.run{animation:score-fly .62s cubic-bezier(.2,.7,.2,1) both}
+.tools{display:flex;align-items:center;gap:6px}
+.icon-btn{
+  display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:9px;
+  background:rgba(255,198,106,.045);color:var(--muted);cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s,transform .15s;
+}
+.icon-btn:hover{background:rgba(255,198,106,.12);border-color:var(--line-2);color:var(--text)}
+.icon-btn:active{transform:translateY(1px)}
+.icon-btn.is-muted{color:var(--dim)}
+.icon-btn .icon-mute{display:none}
+.icon-btn.is-muted .icon-sound{display:none}
+.icon-btn.is-muted .icon-mute{display:block}
+
+/* ---------- 主舞台 ---------- */
+.stage{
+  flex:1;width:100%;max-width:1000px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr) 300px;align-items:center;gap:30px;
+}
+.play{width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+.play-head,.play-foot{width:min(100%,calc(100svh - 320px),560px);margin:0 auto}
+.play-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:18px}
+.live{display:flex;align-items:center;gap:7px;font:11px/1 var(--mono);letter-spacing:.08em;color:var(--dim);min-width:0}
+.live-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(147,231,180,.09)}
+.live span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.live span[data-tone="warn"]{color:var(--amber)}
+.live span[data-tone="bad"]{color:var(--red)}
+.live span[data-tone="win"]{color:var(--mint)}
+.matrix{font:11px/1 var(--mono);letter-spacing:.12em;color:var(--dim);white-space:nowrap}
+.board-wrap{width:min(100%,calc(100svh - 320px),560px);margin:0 auto}
+.board-shell{
+  position:relative;padding:14px;border:1px solid #38332a;border-radius:22px;
+  background:linear-gradient(158deg,#20201d 0%,#131414 34%,#090b0d 100%);
+  box-shadow:
+    0 32px 70px rgba(0,0,0,.58),
+    0 2px 0 rgba(255,255,255,.05) inset,
+    0 0 0 6px #0a0b0d,
+    0 0 0 7px rgba(255,198,106,.12);
+}
+.board-shell::before{
+  content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.045);border-radius:16px;pointer-events:none;
+}
+.screw{
+  position:absolute;width:9px;height:9px;border-radius:50%;z-index:4;pointer-events:none;
+  background:radial-gradient(circle at 34% 30%,#d8c8a9 0 18%,#7e6e55 40%,#2a2822 74%);
+  box-shadow:0 1px 0 rgba(255,255,255,.12),0 1px 2px rgba(0,0,0,.8);
+}
+.s1{left:5px;top:5px}.s2{right:5px;top:5px}.s3{left:5px;bottom:5px}.s4{right:5px;bottom:5px}
+.board{
+  position:relative;width:100%;aspect-ratio:1;padding:var(--pad);border-radius:15px;
+  background:
+    radial-gradient(120% 72% at 50% -18%,rgba(255,198,106,.035),transparent 62%),
+    linear-gradient(180deg,#111820,#0b1015);
+  border:1px solid rgba(0,0,0,.85);
+  box-shadow:
+    inset 0 3px 9px rgba(0,0,0,.72),
+    inset 0 -1px 0 rgba(255,255,255,.035),
+    0 1px 0 rgba(255,230,190,.08);
+  touch-action:none;overscroll-behavior:contain;outline:none;
+  -webkit-user-select:none;user-select:none;
+}
+.field{position:relative;width:100%;height:100%}
+.grid-bg{
+  position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:var(--gap);
+}
+.cell{
+  border-radius:10px;background:linear-gradient(180deg,#1a222b,#151b22);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.38),inset 0 -1px 0 rgba(255,255,255,.045);
+}
+.tile-layer{position:absolute;inset:0;pointer-events:none}
+.tile{
+  position:absolute;left:0;top:0;width:var(--tile-size);height:var(--tile-size);
+  display:grid;place-items:center;border-radius:max(7px,calc(var(--tile-size)*.1));
+  font-family:var(--display);font-weight:700;font-size:calc(var(--tile-size)*.4);line-height:1;
+  color:#2b1d0e;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+  transition:transform .125s cubic-bezier(.2,.76,.24,1);
+  will-change:transform;z-index:2;
+}
+.tile[data-len="3"]{font-size:calc(var(--tile-size)*.34)}
+.tile[data-len="4"]{font-size:calc(var(--tile-size)*.285)}
+.tile[data-len="5"]{font-size:calc(var(--tile-size)*.235)}
+.tile[data-len="6"]{font-size:calc(var(--tile-size)*.2)}
+.tile[data-v="2"]{
+  background:linear-gradient(180deg,#f8efe0 0%,#e8dac1 100%);
+  box-shadow:0 3px 0 #a9987e,0 6px 13px rgba(0,0,0,.34),inset 0 1px 0 #fffdf8;
+}
+.tile[data-v="4"]{
+  background:linear-gradient(180deg,#f7e3bd 0%,#e8c98e 100%);
+  box-shadow:0 3px 0 #ad8d53,0 6px 13px rgba(0,0,0,.34),inset 0 1px 0 #fff7e5;
+}
+.tile[data-v="8"]{
+  background:linear-gradient(180deg,#f4c06c 0%,#e9a33f 100%);color:#291a08;
+  box-shadow:0 3px 0 #a5681e,0 6px 14px rgba(0,0,0,.34),inset 0 1px 0 #ffdd9d;
+}
+.tile[data-v="16"]{
+  background:linear-gradient(180deg,#f0a64f 0%,#e68626 100%);color:#281807;
+  box-shadow:0 3px 0 #a05317,0 6px 14px rgba(0,0,0,.34),inset 0 1px 0 #ffd28d;
+}
+.tile[data-v="32"]{
+  background:linear-gradient(180deg,#ee8a3d 0%,#dc671f 100%);color:#241305;
+  box-shadow:0 3px 0 #8f3d0e,0 7px 15px rgba(0,0,0,.36),inset 0 1px 0 #ffbd7b;
+}
+.tile[data-v="64"]{
+  background:linear-gradient(180deg,#e46132 0%,#c4411c 100%);color:#fff5e6;
+  box-shadow:0 3px 0 #76220c,0 7px 16px rgba(0,0,0,.38),inset 0 1px 0 #ff9b6c;
+}
+.tile[data-v="128"]{
+  background:linear-gradient(180deg,#ffd77a 0%,#f2b842 100%);color:#2d1b05;
+  box-shadow:0 3px 0 #a26d13,0 8px 18px rgba(0,0,0,.32),inset 0 1px 0 #fff1bf;
+}
+.tile[data-v="256"]{
+  background:linear-gradient(180deg,#ffcd5e 0%,#eea72e 100%);color:#2b1904;
+  box-shadow:0 3px 0 #a06a0d,0 8px 18px rgba(0,0,0,.32),inset 0 1px 0 #ffe8a9;
+}
+.tile[data-v="512"]{
+  background:linear-gradient(180deg,#ffc24c 0%,#e89216 100%);color:#2a1703;
+  box-shadow:0 3px 0 #955d07,0 8px 18px rgba(0,0,0,.32),inset 0 1px 0 #ffe19a;
+}
+.tile[data-v="1024"]{
+  background:linear-gradient(180deg,#ffc44e 0%,#e7840b 100%);color:#251302;
+  box-shadow:0 3px 0 #8d5604,0 8px 18px rgba(0,0,0,.32),inset 0 1px 0 #ffe3a1;
+}
+.tile[data-v="2048"]{
+  background:linear-gradient(180deg,#fff0be 0%,#ffd06a 100%);color:#2a1703;
+  box-shadow:0 3px 0 #ac771b,0 8px 20px rgba(0,0,0,.36),inset 0 0 0 1px rgba(255,255,255,.65),inset 0 1px 0 #fffdf1;
+  text-shadow:0 1px 0 rgba(255,255,255,.45);
+}
+.tile[data-tier="mythic"]{
+  background:linear-gradient(180deg,#d5f9df 0%,#8fe3b0 100%);color:#0f2d1b;
+  box-shadow:0 3px 0 #4e9b69,0 8px 18px rgba(0,0,0,.32),inset 0 1px 0 #f0fff5;
+}
+.tile.is-new{animation:tile-in .18s cubic-bezier(.16,.84,.28,1.16) both}
+.tile.is-merged{animation:tile-merge .19s cubic-bezier(.2,.8,.3,1.2) both}
+.board.no-anim .tile{transition:none!important}
+.board.shake{animation:board-shake .22s ease-out}
+@keyframes tile-in{from{opacity:0;transform:translate3d(var(--tx),var(--ty),0) scale(.36)}to{opacity:1;transform:translate3d(var(--tx),var(--ty),0) scale(1)}}
+@keyframes tile-merge{0%{transform:translate3d(var(--tx),var(--ty),0) scale(.88)}58%{transform:translate3d(var(--tx),var(--ty),0) scale(1.07)}100%{transform:translate3d(var(--tx),var(--ty),0) scale(1)}}
+@keyframes board-shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-4px)}46%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+@keyframes score-fly{0%{opacity:0;transform:translateY(5px)}18%{opacity:1}100%{opacity:0;transform:translateY(-16px)}}
+.board-stamp{
+  position:absolute;left:22px;bottom:19px;z-index:3;font:9px/1 var(--mono);letter-spacing:.18em;color:rgba(255,198,106,.48);
+  pointer-events:none;
+}
+.play-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.action-row{display:flex;align-items:center;gap:7px}
+.action-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;
+  border:1px solid var(--line);border-radius:9px;background:rgba(255,198,106,.05);color:var(--muted);
+  font-size:12px;font-weight:600;letter-spacing:.02em;cursor:pointer;
+  transition:background .15s,color .15s,border-color .15s,transform .15s;
+}
+.action-btn:hover{background:rgba(255,198,106,.12);border-color:var(--line-2);color:var(--text)}
+.action-btn:active{transform:translateY(1px)}
+.action-btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+.action-btn svg{width:15px;height:15px}
+.action-btn kbd{
+  display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border:1px solid rgba(255,198,106,.15);
+  border-radius:4px;background:rgba(0,0,0,.18);font:11px/1 var(--mono);color:var(--dim);
+}
+.action-btn .count{
+  display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border-radius:4px;
+  background:rgba(255,198,106,.12);font:11px/1 var(--mono);color:var(--amber);
+}
+.action-btn.primary{
+  border-color:rgba(255,198,106,.34);
+  background:linear-gradient(180deg,#f0b955,#d48824);color:#211505;
+  box-shadow:0 3px 0 #6f4210,0 8px 18px rgba(0,0,0,.28);
+}
+.action-btn.primary:hover{background:linear-gradient(180deg,#ffca6d,#e29530);color:#1b1003}
+.max-readout{display:flex;align-items:baseline;gap:8px;font:11px/1 var(--mono);letter-spacing:.1em;color:var(--dim);white-space:nowrap}
+.max-readout strong{font-family:var(--display);font-size:19px;font-weight:600;letter-spacing:.01em;color:var(--text);font-variant-numeric:tabular-nums}
+
+/* ---------- 操作台 ---------- */
+.console{
+  width:100%;max-width:300px;justify-self:end;padding:22px 20px 17px;
+  border:1px solid var(--line);border-radius:16px;
+  background:
+    linear-gradient(155deg,rgba(22,27,34,.97),rgba(10,13,18,.99));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 26px 56px rgba(0,0,0,.32);
+}
+.console h2{margin:0;font-size:22px;line-height:1.35;font-weight:600;letter-spacing:.01em;color:#eee5d7}
+.console h2 em{font-style:normal;color:var(--amber)}
+.console .lede{margin:9px 0 0;font-size:12px;line-height:1.75;color:var(--muted)}
+.goal{display:flex;align-items:center;gap:13px;margin:17px 0;padding:12px;border:0;border-radius:8px;background:rgba(255,198,106,.035)}
+.goal-tile{
+  width:74px;height:74px;flex:0 0 74px;display:grid;place-items:center;border-radius:10px;
+  background:linear-gradient(180deg,#fff0be,#ffd06a);color:#2a1703;
+  font-family:var(--display);font-size:25px;font-weight:700;letter-spacing:-.03em;
+  box-shadow:0 3px 0 #ac771b,0 8px 20px rgba(0,0,0,.3),inset 0 1px 0 #fffdf1;
+}
+.goal-copy span{display:block;font:11px/1 var(--mono);letter-spacing:.14em;color:var(--dim)}
+.goal-copy strong{display:block;margin-top:6px;font-size:13px;font-weight:500;color:#ded5c7;line-height:1.5}
+.rules{display:flex;flex-direction:column;gap:4px}
+.rule{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.rule span{font-size:11.5px;color:var(--muted)}
+.rule kbd{
+  display:inline-grid;place-items:center;min-width:25px;height:22px;padding:0 6px;border:1px solid rgba(255,198,106,.15);
+  border-bottom-color:rgba(255,198,106,.28);border-radius:4px;background:rgba(0,0,0,.2);
+  font:11px/1 var(--mono);color:#c9b99d;letter-spacing:.04em;white-space:nowrap;
+}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.stats div{padding:9px 11px;border:1px solid rgba(255,198,106,.09);border-radius:7px;background:rgba(0,0,0,.14)}
+.stats span{display:block;font:11px/1 var(--mono);letter-spacing:.12em;color:var(--dim)}
+.stats strong{display:block;margin-top:4px;font-family:var(--display);font-size:20px;font-weight:600;line-height:1;color:#e9dfd0;font-variant-numeric:tabular-nums}
+.operator{display:flex;align-items:center;gap:7px;margin-top:15px;padding-top:12px;border-top:1px solid var(--line);font:11px/1.4 var(--mono);letter-spacing:.06em;color:var(--dim)}
+.operator .dot{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--amber);opacity:.85}
+.operator span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 页脚 ---------- */
+.footer{
+  width:100%;max-width:1000px;margin:0 auto;padding:10px 2px 0;border-top:1px solid rgba(255,198,106,.08);
+  display:flex;align-items:center;gap:10px;font:11px/1.2 var(--mono);letter-spacing:.06em;color:var(--dim);flex-wrap:wrap;
+}
+.footer .sep{width:1px;height:9px;background:rgba(255,198,106,.13)}
+.footer .right{margin-left:auto;display:flex;align-items:center;gap:6px;color:#8b8070}
+.footer .right i{width:5px;height:5px;border-radius:50%;background:var(--mint);opacity:.8}
+.mobile-hint{display:none}
+
+/* ---------- 弹层 ---------- */
+.overlay{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:22px;
+  background:rgba(3,5,7,.78);
+  opacity:0;transition:opacity .17s ease;
+}
+.overlay[hidden]{display:none}
+.overlay.show{opacity:1}
+.dialog{
+  position:relative;width:min(100%,430px);padding:25px 26px 22px;border:1px solid var(--line-2);border-radius:15px;
+  background:linear-gradient(158deg,#151a20,#0b0f14);
+  box-shadow:0 32px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.05);
+  transform:translateY(12px) scale(.985);transition:transform .18s cubic-bezier(.2,.75,.24,1);
+}
+.overlay.show .dialog{transform:none}
+.dialog-code{font:11px/1 var(--mono);letter-spacing:.14em;color:var(--amber)}
+.dialog h2{margin:10px 0 0;font-size:27px;line-height:1.25;font-weight:600;letter-spacing:.01em;color:#f1e7d8}
+.dialog>p{margin:8px 0 0;font-size:12.5px;line-height:1.75;color:var(--muted)}
+.dialog-score{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:19px 0 0;padding:13px 2px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.dialog-score span{font:11px/1 var(--mono);letter-spacing:.12em;color:var(--dim)}
+.dialog-score strong{font-family:var(--display);font-size:34px;font-weight:600;line-height:1;color:var(--amber);font-variant-numeric:tabular-nums}
+.dialog-actions{display:flex;gap:8px;margin-top:19px}
+.dialog-actions .action-btn{flex:1;min-height:44px;padding:0 12px}
+.dialog-close{
+  position:absolute;right:10px;top:10px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:7px;
+  background:transparent;color:var(--dim);cursor:pointer;font:18px/1 var(--sans);
+}
+.dialog-close:hover{background:rgba(255,198,106,.1);color:var(--text)}
+.dialog-close[hidden]{display:none}
+.help-list{display:none;margin:16px 0 0;gap:0}
+.help-list.show{display:block}
+.help-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed rgba(255,198,106,.1)}
+.help-row:last-child{border-bottom:0}
+.help-row i{width:5px;height:5px;flex:0 0 5px;margin-top:6px;border-radius:1px;background:var(--amber);opacity:.75}
+.help-row p{margin:0;font-size:12px;line-height:1.65;color:#bcb2a2}
+.help-row b{color:#eee4d5;font-weight:600}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:24px;z-index:60;transform:translate(-50%,10px);
+  display:flex;align-items:center;gap:8px;max-width:min(520px,86vw);padding:10px 15px;
+  border:1px solid var(--line-2);border-radius:8px;background:rgba(15,19,24,.98);
+  box-shadow:0 14px 34px rgba(0,0,0,.48);font-size:12px;line-height:1.45;color:#e8dfd1;
+  opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;
+}
+.toast::before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:1px;background:var(--amber)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast[data-tone="bad"]::before{background:var(--red)}
+.toast[data-tone="good"]::before{background:var(--mint)}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr;gap:0;align-items:start}
+  .play{max-width:600px}
+  .play-head,.play-foot,.board-wrap{width:min(100%,600px)}
+  .console{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"goal stats" "rules rules";
+    gap:12px 18px;width:min(100%,600px);max-width:600px;margin:15px auto 0;padding:14px 16px;
+    justify-self:center;border-radius:12px;background:linear-gradient(155deg,rgba(20,25,32,.92),rgba(10,13,18,.96));
+  }
+  .console h2,.console .lede,.console .operator{display:none}
+  .console .goal{grid-area:goal;margin:0;padding:0;border:0;background:transparent;gap:10px}
+  .console .goal-tile{width:58px;height:58px;flex-basis:58px;font-size:20px;border-radius:8px}
+  .console .goal-copy span{font-size:11px}
+  .console .goal-copy strong{font-size:11.5px;margin-top:4px;line-height:1.45}
+  .console .stats{grid-area:stats;margin:0;gap:7px;align-self:center}
+  .console .stats div{padding:8px 9px}
+  .console .stats strong{font-size:18px}
+  .console .rules{grid-area:rules;display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-top:10px;border-top:1px solid var(--line)}
+  .console .rule{min-height:30px;border-bottom:0}
+  .console .rule span{font-size:11px}
+}
+@media (max-width:640px){
+  .cabinet{padding:13px 14px 10px;gap:11px;min-height:100svh}
+  .topbar{
+    display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tools" "readouts readouts";
+    padding-bottom:10px;gap:9px 10px;align-items:center;
+  }
+  .brand{grid-area:brand;gap:9px}
+  .brand-mark{width:32px;height:32px;flex-basis:32px;padding:3px;border-radius:7px;gap:2px}
+  .brand h1{font-size:36px}
+  .brand p{font-size:11px;letter-spacing:.1em;margin-top:6px}
+  .readouts{grid-area:readouts;width:100%;gap:6px;margin:0}
+  .readout{flex:1;min-width:0;padding:6px 10px 7px;border-radius:7px}
+  .readout>span{font-size:11px}
+  .readout strong{font-size:19px;margin-top:4px}
+  .tools{grid-area:tools;gap:4px}
+  .icon-btn{width:40px;height:40px;border-radius:7px}
+  .stage{align-items:start}
+  .play{gap:6px}
+  .board-shell{padding:9px;border-radius:16px;box-shadow:0 20px 44px rgba(0,0,0,.55),0 0 0 4px #0a0b0d,0 0 0 5px rgba(255,198,106,.11)}
+  .board-shell::before{inset:4px;border-radius:12px}
+  .screw{width:7px;height:7px}
+  .board-stamp{display:none}
+  .play-foot{gap:8px}
+  .action-btn{padding:0 11px;font-size:11.5px}
+  .action-btn kbd{display:none}
+  .max-readout{font-size:11px}
+  .max-readout strong{font-size:17px}
+  .footer{font-size:11px;gap:7px;padding-top:8px;flex-wrap:wrap}
+  .footer .right{display:none}
+  .dialog{padding:22px 19px 18px}
+  .dialog h2{font-size:23px}
+  .dialog-actions{flex-direction:column-reverse}
+}
+@media (max-width:390px){
+  .brand p{display:none}
+  .readout{min-width:68px}
+  .icon-btn{width:38px}
+  .tools{gap:3px}
+  .action-btn .count{display:none}
+}
+@media (max-height:700px) and (min-width:981px){
+  .cabinet{padding-top:14px;padding-bottom:9px;gap:10px}
+  .topbar{padding-bottom:10px}
+  .brand h1{font-size:38px}
+  .console{padding:16px 18px 13px}
+  .console h2{font-size:19px}
+  .console .lede{margin-top:6px}
+  .goal{margin:12px 0;padding:9px 0}
+  .goal-tile{width:60px;height:60px;flex-basis:60px;font-size:21px}
+  .rules .rule{min-height:28px}
+  .stats{margin-top:11px}
+  .operator{margin-top:10px;padding-top:9px}
+  .footer{display:none}
+  .play-foot{gap:7px}
+  .action-btn{min-height:38px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .tile{transition:none}
+}
+</style>
+</head>
+<body>
+<main class="cabinet">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="brand-copy">
+        <h1>2048</h1>
+        <p>数字合成 <span>/</span> 4 × 4</p>
+      </div>
+    </div>
+    <div class="readouts" aria-label="对局数据">
+      <div class="readout">
+        <span>分数</span>
+        <strong id="score">0</strong>
+        <em class="score-add" id="scoreAdd" aria-hidden="true"></em>
+      </div>
+      <div class="readout best" id="bestBox">
+        <span>最高分</span>
+        <strong id="best">0</strong>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="btnSound" type="button" aria-label="静音" aria-pressed="false" title="静音">
+        <svg class="icon-sound" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.6 6a8.5 8.5 0 0 1 0 12"/></svg>
+        <svg class="icon-mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m16 9 5 5"/><path d="m21 9-5 5"/></svg>
+      </button>
+      <button class="icon-btn" id="btnHelp" type="button" aria-label="查看玩法" title="查看玩法">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8v.2"/><path d="M12 17.1h.01"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="stage">
+    <div class="play">
+      <div class="play-head">
+        <div class="live"><i class="live-dot"></i><span id="status" role="status" aria-live="polite">自动存档已开启</span></div>
+        <span class="matrix">CLASSIC / 4 × 4</span>
+      </div>
+      <div class="board-wrap">
+        <div class="board-shell">
+          <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
+          <div class="board" id="board" tabindex="0" role="application" aria-label="2048 棋盘">
+            <div class="field" id="field">
+              <div class="grid-bg" id="gridBg" aria-hidden="true"></div>
+              <div class="tile-layer" id="tileLayer" aria-hidden="true"></div>
+            </div>
+          </div>
+          <span class="board-stamp">MK-2048</span>
+        </div>
+      </div>
+      <div class="play-foot">
+        <div class="action-row">
+          <button class="action-btn" id="btnUndo" type="button" title="撤销一步 (Z)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4 12l5 5"/><path d="M4 12h9a5.5 5.5 0 0 1 0 11h-1.5"/></svg>
+            <span>撤销</span><span class="count" id="undoCount">0</span>
+          </button>
+          <button class="action-btn primary" id="btnRestart" type="button" title="重新开局 (R)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M19.2 12a7.5 7.5 0 1 0-1.1 5.2"/></svg>
+            <span>重新开局</span>
+          </button>
+        </div>
+        <div class="max-readout"><span>最大方块</span><strong id="maxTile">2</strong></div>
+      </div>
+    </div>
+
+    <aside class="console" aria-label="玩法说明">
+      <h2>把相同的数字<br><em>撞在一起</em></h2>
+      <p class="lede">每移动一次，所有方块朝同一方向滑到底。两个相同的数字相遇，就会合成更大的数字。</p>
+      <div class="goal">
+        <div class="goal-tile" aria-hidden="true">2048</div>
+        <div class="goal-copy"><span>目标</span><strong>点亮 2048<br>继续冲分</strong></div>
+      </div>
+      <div class="rules">
+        <div class="rule"><span>方向键 / WASD</span><kbd>移动</kbd></div>
+        <div class="rule"><span>触屏滑动</span><kbd>SWIPE</kbd></div>
+        <div class="rule"><span>撤销一步</span><kbd>Z</kbd></div>
+        <div class="rule"><span>重新开局</span><kbd>R</kbd></div>
+      </div>
+      <div class="stats">
+        <div><span>步数</span><strong id="moves">0</strong></div>
+        <div><span>合并</span><strong id="merges">0</strong></div>
+      </div>
+      <div class="operator"><i class="dot"></i><span id="operatorText">等待输入 · 最大 2</span></div>
+    </aside>
+  </section>
+
+  <footer class="footer">
+    <span>方向键 / WASD 移动</span><span class="sep"></span>
+    <span>Z 撤销</span><span class="sep"></span>
+    <span>R 重开</span><span class="sep"></span>
+    <span>M 静音</span>
+    <span class="right"><i></i>本地自动存档</span>
+  </footer>
+</main>
+
+<div class="overlay" id="overlay" role="presentation" hidden>
+  <div class="dialog" id="overlayDialog" role="dialog" aria-modal="true" aria-labelledby="overlayTitle" aria-describedby="overlayText">
+    <button class="dialog-close" id="btnOverlayClose" type="button" aria-label="关闭" hidden>×</button>
+    <div class="dialog-code" id="overlayCode">SYSTEM</div>
+    <h2 id="overlayTitle">游戏结束</h2>
+    <p id="overlayText"></p>
+    <div class="help-list" id="overlayExtra">
+      <div class="help-row"><i></i><p><b>移动：</b>每按一次方向，所有方块一起滑到底。</p></div>
+      <div class="help-row"><i></i><p><b>合并：</b>两个相同数字相撞合成一个，分值相加。</p></div>
+      <div class="help-row"><i></i><p><b>新方块：</b>每一步都会出现一个新的 2 或 4。</p></div>
+      <div class="help-row"><i></i><p><b>结束：</b>棋盘填满且相邻没有同数时，本局结束。</p></div>
+    </div>
+    <div class="dialog-score" id="finalRow"><span>本局得分</span><strong id="finalScore">0</strong></div>
+    <div class="dialog-actions">
+      <button class="action-btn primary" id="btnOverlayPrimary" type="button">再来一局</button>
+      <button class="action-btn" id="btnOverlaySecondary" type="button">撤销一步</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  var el = {
+    board: $('board'), field: $('field'), gridBg: $('gridBg'), tileLayer: $('tileLayer'),
+    score: $('score'), scoreAdd: $('scoreAdd'), best: $('best'), bestBox: $('bestBox'), maxTile: $('maxTile'),
+    moves: $('moves'), merges: $('merges'), status: $('status'), operator: $('operatorText'),
+    undo: $('btnUndo'), undoCount: $('undoCount'), restart: $('btnRestart'),
+    sound: $('btnSound'), help: $('btnHelp'),
+    overlay: $('overlay'), dialog: $('overlayDialog'), overlayCode: $('overlayCode'),
+    overlayTitle: $('overlayTitle'), overlayText: $('overlayText'), overlayExtra: $('overlayExtra'),
+    finalRow: $('finalRow'), finalScore: $('finalScore'),
+    primary: $('btnOverlayPrimary'), secondary: $('btnOverlaySecondary'), close: $('btnOverlayClose'),
+    toast: $('toast')
+  };
+  if (!el.board) return;
+
+  var KEY_STATE = 'game2048_state_v1';
+  var KEY_BEST = 'game2048_best_v1';
+  var KEY_MUTE = 'game2048_mute_v1';
+  var SLIDE_MS = 125;
+  var MAX_HISTORY = 20;
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var G = {
+    cells: new Array(16).fill(null),
+    score: 0, best: 0, moves: 0, merges: 0,
+    won: false, continued: false, over: false,
+    history: [], muted: false,
+    animating: false, queued: null,
+    removedTiles: [], mergedTargets: [],
+    tileSize: 0, gap: 10,
+    lastScore: 0
+  };
+
+  var tileSeq = 0;
+  var moveTimer = 0;
+  var toastTimer = 0;
+  var statusTimer = 0;
+  var bestTimer = 0;
+  var overlayMode = '';
+  var lastFocus = null;
+  var audioCtx = null;
+  var pointer = null;
+  var booted = false;
+
+  /* ------------------------------------------------------------------ */
+  /* 基础工具                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function isValue(v) {
+    return Number.isInteger(v) && v >= 0 && (v === 0 || (v & (v - 1)) === 0);
+  }
+
+  function fmt(n) {
+    try { return Number(n).toLocaleString('zh-CN'); } catch (e) { return String(n); }
+  }
+
+  function valuesOfCells() {
+    return G.cells.map(function (t) { return t ? t.value : 0; });
+  }
+
+  function maxTile() {
+    var max = 0;
+    for (var i = 0; i < G.cells.length; i++) {
+      var t = G.cells[i];
+      if (t && t.value > max) max = t.value;
+    }
+    return max;
+  }
+
+  function emptyIndices() {
+    var out = [];
+    for (var i = 0; i < G.cells.length; i++) if (!G.cells[i]) out.push(i);
+    return out;
+  }
+
+  function setStatus(text, tone) {
+    if (!el.status) return;
+    el.status.textContent = text;
+    if (tone) el.status.dataset.tone = tone;
+    else delete el.status.dataset.tone;
+    clearTimeout(statusTimer);
+    if (tone !== 'win' && tone !== 'bad') {
+      statusTimer = setTimeout(function () {
+        if (!G.over) setStatus('自动存档已开启');
+      }, 2600);
+    }
+  }
+
+  function showToast(text, tone) {
+    if (!el.toast) return;
+    el.toast.textContent = text;
+    if (tone) el.toast.dataset.tone = tone;
+    else delete el.toast.dataset.tone;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 2300);
+  }
+
+  function popScore(amount) {
+    if (!el.scoreAdd) return;
+    el.scoreAdd.textContent = '+' + fmt(amount);
+    el.scoreAdd.classList.remove('run');
+    void el.scoreAdd.offsetWidth;
+    el.scoreAdd.classList.add('run');
+  }
+
+  function bump(node) {
+    if (!node) return;
+    node.classList.remove('bump');
+    void node.offsetWidth;
+    node.classList.add('bump');
+  }
+
+  function clearPending() {
+    G.animating = false;
+    G.queued = null;
+    G.removedTiles = [];
+    G.mergedTargets = [];
+    if (moveTimer) { clearTimeout(moveTimer); moveTimer = 0; }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 音效                                                                */
+  /* ------------------------------------------------------------------ */
+
+  function audio() {
+    if (G.muted) return null;
+    try {
+      if (!audioCtx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') {
+        var p = audioCtx.resume();
+        if (p && p.catch) p.catch(function () {});
+      }
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function tone(freq, dur, vol, type, delay) {
+    var ac = audio();
+    if (!ac) return;
+    try {
+      var t0 = ac.currentTime + (delay || 0);
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(vol || 0.03, t0 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+
+  function playMove() {
+    tone(170 + Math.random() * 24, 0.045, 0.014, 'triangle');
+  }
+
+  function playMerge(value) {
+    var n = Math.round(Math.log(value) / Math.LN2);
+    var scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    var note = scale[Math.max(0, Math.min(scale.length - 1, n - 1))] || 12;
+    var base = 330 * Math.pow(2, note / 12);
+    tone(base, 0.16, 0.035, 'sine');
+    tone(base * 1.5, 0.11, 0.012, 'triangle', 0.025);
+  }
+
+  function playWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      tone(f, 0.42, 0.042, 'sine', i * 0.11);
+      tone(f / 2, 0.36, 0.018, 'triangle', i * 0.11);
+    });
+  }
+
+  function playLose() {
+    [392, 311, 233].forEach(function (f, i) {
+      tone(f, 0.36, 0.03, 'triangle', i * 0.13);
+    });
+  }
+
+  function syncSound() {
+    if (!el.sound) return;
+    el.sound.classList.toggle('is-muted', G.muted);
+    el.sound.setAttribute('aria-pressed', G.muted ? 'true' : 'false');
+    el.sound.setAttribute('aria-label', G.muted ? '开启声音' : '静音');
+    el.sound.setAttribute('title', G.muted ? '开启声音' : '静音');
+  }
+
+  function toggleMute() {
+    G.muted = !G.muted;
+    try { localStorage.setItem(KEY_MUTE, G.muted ? '1' : '0'); } catch (e) {}
+    syncSound();
+    if (G.muted) {
+      showToast('已静音');
+    } else {
+      audio();
+      playMerge(4);
+      showToast('声音已开启', 'good');
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 棋盘几何                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function buildGrid() {
+    if (!el.gridBg) return;
+    for (var i = 0; i < 16; i++) {
+      var c = document.createElement('div');
+      c.className = 'cell';
+      el.gridBg.appendChild(c);
+    }
+  }
+
+  function ensureMetrics(force) {
+    if (!el.field || !el.gridBg) return;
+    var rect = el.field.getBoundingClientRect ? el.field.getBoundingClientRect() : { width: 0 };
+    var w = el.field.clientWidth || (rect && rect.width) || 0;
+    if (!w && el.board) {
+      var br = el.board.getBoundingClientRect ? el.board.getBoundingClientRect() : { width: 0 };
+      var pad = 0;
+      try {
+        var bs = getComputedStyle(el.board);
+        pad = (parseFloat(bs.paddingLeft) || 0) + (parseFloat(bs.paddingRight) || 0);
+      } catch (e) {}
+      w = Math.max(0, (br.width || 0) - pad);
+    }
+    var gap = 10;
+    try {
+      var gs = getComputedStyle(el.gridBg);
+      gap = parseFloat(gs.columnGap) || parseFloat(gs.gap);
+    } catch (e) {}
+    if (!gap || !isFinite(gap)) gap = 10;
+    var tile = Math.max(0, (w - gap * 3) / 4);
+    if (!force && Math.abs(tile - G.tileSize) < 0.25 && gap === G.gap) return;
+    G.tileSize = tile;
+    G.gap = gap;
+    el.board.style.setProperty('--tile-size', tile + 'px');
+    el.board.classList.add('no-anim');
+    for (var i = 0; i < G.cells.length; i++) if (G.cells[i]) positionTile(G.cells[i]);
+    requestAnimationFrame(function () { el.board.classList.remove('no-anim'); });
+  }
+
+  function positionTile(t) {
+    if (!t || !t.el) return;
+    var step = G.tileSize + G.gap;
+    var x = t.c * step;
+    var y = t.r * step;
+    t.el.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    // 合并动画的 keyframes 需要知道自己该停在哪里
+    t.el.style.setProperty('--tx', x + 'px');
+    t.el.style.setProperty('--ty', y + 'px');
+  }
+
+  function setTileValue(t, v) {
+    if (!t || !t.el) return;
+    t.value = v;
+    var s = String(v);
+    t.el.textContent = s;
+    t.el.dataset.v = s;
+    t.el.dataset.len = String(s.length);
+    t.el.dataset.tier = v >= 4096 ? 'mythic' : 'normal';
+  }
+
+  function spawnTile(value, index, isNew) {
+    ensureMetrics(false);
+    var div = document.createElement('div');
+    div.className = 'tile';
+    div.setAttribute('aria-hidden', 'true');
+    var s = String(value);
+    div.dataset.v = s;
+    div.dataset.len = String(s.length);
+    div.dataset.tier = value >= 4096 ? 'mythic' : 'normal';
+    div.textContent = s;
+    var t = {
+      id: ++tileSeq,
+      value: value,
+      r: Math.floor(index / 4),
+      c: index % 4,
+      idx: index,
+      el: div,
+      _merged: false,
+      _removed: false,
+      _mergeTarget: null
+    };
+    el.tileLayer.appendChild(div);
+    positionTile(t);
+    if (isNew) {
+      div.classList.add('is-new');
+      setTimeout(function () { div.classList.remove('is-new'); }, 240);
+    }
+    G.cells[index] = t;
+    return t;
+  }
+
+  function addRandomTile() {
+    var empty = emptyIndices();
+    if (!empty.length) return null;
+    var index = empty[Math.floor(Math.random() * empty.length)];
+    var value = Math.random() < 0.9 ? 2 : 4;
+    return spawnTile(value, index, true);
+  }
+
+  function restoreValues(values) {
+    el.tileLayer.innerHTML = '';
+    G.cells = new Array(16).fill(null);
+    G.removedTiles = [];
+    G.mergedTargets = [];
+    for (var i = 0; i < 16; i++) {
+      var v = Number(values[i]) || 0;
+      if (v > 0) spawnTile(v, i, false);
+    }
+    ensureMetrics(true);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 移动逻辑                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function lineIndices(dir, line) {
+    var out = [];
+    var i;
+    if (dir === 'left') {
+      for (i = 0; i < 4; i++) out.push(line * 4 + i);
+    } else if (dir === 'right') {
+      for (i = 3; i >= 0; i--) out.push(line * 4 + i);
+    } else if (dir === 'up') {
+      for (i = 0; i < 4; i++) out.push(i * 4 + line);
+    } else {
+      for (i = 3; i >= 0; i--) out.push(i * 4 + line);
+    }
+    return out;
+  }
+
+  function move(dir) {
+    if (G.over || overlayMode) return false;
+    if (G.animating) {
+      G.queued = dir;
+      return false;
+    }
+    var before = {
+      values: valuesOfCells(),
+      score: G.score,
+      moves: G.moves,
+      merges: G.merges,
+      won: G.won,
+      continued: G.continued
+    };
+    var next = new Array(16).fill(null);
+    var removed = [];
+    var targets = [];
+    var gained = 0;
+    var mergeCount = 0;
+    var moved = false;
+    var i, j, t;
+
+    for (i = 0; i < 16; i++) {
+      t = G.cells[i];
+      if (t) { t._merged = false; t._removed = false; t._mergeTarget = null; }
+    }
+
+    for (var line = 0; line < 4; line++) {
+      var idxs = lineIndices(dir, line);
+      var tiles = [];
+      for (j = 0; j < idxs.length; j++) {
+        t = G.cells[idxs[j]];
+        if (t) tiles.push(t);
+      }
+      var write = 0;
+      var prev = null;
+      for (j = 0; j < tiles.length; j++) {
+        t = tiles[j];
+        if (prev && prev.value === t.value && !prev._merged && !prev._removed) {
+          prev.value *= 2;
+          prev._merged = true;
+          gained += prev.value;
+          mergeCount++;
+          t._removed = true;
+          t._mergeTarget = prev;
+          removed.push(t);
+          if (targets.indexOf(prev) < 0) targets.push(prev);
+          moved = true;
+        } else {
+          var targetIndex = idxs[write];
+          next[targetIndex] = t;
+          t._nextIndex = targetIndex;
+          if (t.idx !== targetIndex) moved = true;
+          prev = t;
+          write++;
+        }
+      }
+    }
+
+    if (!moved) {
+      shakeBoard();
+      playMove();
+      setStatus('这个方向没有空间', 'warn');
+      return false;
+    }
+
+    G.history.push(before);
+    if (G.history.length > MAX_HISTORY) G.history.shift();
+
+    G.cells = next;
+    var all = G.cells.slice();
+    for (i = 0; i < 16; i++) {
+      t = all[i];
+      if (!t) continue;
+      t.r = Math.floor(i / 4);
+      t.c = i % 4;
+      t.idx = i;
+      t.el.style.zIndex = t._merged ? '3' : '2';
+      positionTile(t);
+    }
+    for (i = 0; i < removed.length; i++) {
+      t = removed[i];
+      if (t._mergeTarget) {
+        t.r = t._mergeTarget.r;
+        t.c = t._mergeTarget.c;
+        t.el.style.zIndex = '2';
+        positionTile(t);
+      }
+    }
+
+    G.removedTiles = removed;
+    G.mergedTargets = targets;
+    G.score += gained;
+    G.moves++;
+    G.merges += mergeCount;
+    G.animating = true;
+
+    if (gained > 0) {
+      popScore(gained);
+      playMerge(gained);
+      setStatus('合并 +' + fmt(gained));
+    } else {
+      playMove();
+      setStatus('移动');
+    }
+
+    updateUI();
+    moveTimer = setTimeout(settleMove, reduceMotion ? 25 : SLIDE_MS + 15);
+    return true;
+  }
+
+  function settleMove() {
+    moveTimer = 0;
+    var i;
+    for (i = 0; i < G.removedTiles.length; i++) {
+      var dead = G.removedTiles[i];
+      if (dead.el && dead.el.parentNode) dead.el.parentNode.removeChild(dead.el);
+    }
+    for (i = 0; i < G.mergedTargets.length; i++) {
+      var t = G.mergedTargets[i];
+      if (!t) continue;
+      setTileValue(t, t.value);
+      t.el.style.zIndex = '';
+      t.el.classList.remove('is-merged');
+      void t.el.offsetWidth;
+      t.el.classList.add('is-merged');
+      (function (node) {
+        setTimeout(function () { node.classList.remove('is-merged'); }, 250);
+      })(t.el);
+    }
+    G.removedTiles = [];
+    G.mergedTargets = [];
+    G.animating = false;
+    addRandomTile();
+    updateUI();
+    save();
+
+    if (!G.won && maxTile() >= 2048) {
+      G.won = true;
+      G.queued = null;
+      save();
+      setStatus('2048 达成', 'win');
+      playWin();
+      setTimeout(function () { showOverlay('win'); }, 300);
+      return;
+    }
+    if (!canMove()) {
+      G.over = true;
+      G.queued = null;
+      save();
+      setStatus('没有可移动的方向', 'bad');
+      playLose();
+      setTimeout(function () { showOverlay('over'); }, 300);
+      return;
+    }
+    if (G.queued) {
+      var q = G.queued;
+      G.queued = null;
+      setTimeout(function () { move(q); }, 20);
+    }
+  }
+
+  function canMove() {
+    var v = valuesOfCells();
+    var i, r, c;
+    for (i = 0; i < 16; i++) if (!v[i]) return true;
+    for (r = 0; r < 4; r++) {
+      for (c = 0; c < 4; c++) {
+        i = r * 4 + c;
+        if (c < 3 && v[i] === v[i + 1]) return true;
+        if (r < 3 && v[i] === v[i + 4]) return true;
+      }
+    }
+    return false;
+  }
+
+  function shakeBoard() {
+    el.board.classList.remove('shake');
+    void el.board.offsetWidth;
+    el.board.classList.add('shake');
+    setTimeout(function () { el.board.classList.remove('shake'); }, 240);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 撤销 / 新局                                                         */
+  /* ------------------------------------------------------------------ */
+
+  function undo() {
+    if (G.animating) {
+      showToast('等方块落定再撤销', 'warn');
+      return;
+    }
+    if (!G.history.length) {
+      showToast('还没有可撤销的步骤', 'warn');
+      return;
+    }
+    var snap = G.history.pop();
+    restoreValues(snap.values);
+    G.score = Math.max(0, Number(snap.score) || 0);
+    G.moves = Math.max(0, Number(snap.moves) || 0);
+    G.merges = Math.max(0, Number(snap.merges) || 0);
+    G.won = !!snap.won;
+    G.continued = !!snap.continued;
+    G.over = false;
+    G.queued = null;
+    G.animating = false;
+    closeOverlay(true);
+    updateUI();
+    save();
+    setStatus('已撤销一步');
+    showToast('已撤销一步');
+    if (!G.muted) tone(250, 0.08, 0.018, 'triangle');
+    el.board.focus({ preventScroll: true });
+  }
+
+  function newGame(options) {
+    options = options || {};
+    clearPending();
+    el.tileLayer.innerHTML = '';
+    G.cells = new Array(16).fill(null);
+    G.score = 0;
+    G.moves = 0;
+    G.merges = 0;
+    G.won = false;
+    G.continued = false;
+    G.over = false;
+    G.history = [];
+    G.lastScore = 0;
+    G.queued = null;
+    G.animating = false;
+    ensureMetrics(true);
+    addRandomTile();
+    addRandomTile();
+    closeOverlay(true);
+    updateUI();
+    save();
+    setStatus('新局已开始');
+    if (!options.silent) {
+      showToast('新局已开始');
+      el.board.focus({ preventScroll: true });
+    }
+  }
+
+  function requestRestart() {
+    if (G.animating) return;
+    if (G.score > 0 || G.moves > 0) {
+      showOverlay('restart');
+    } else {
+      newGame();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 存档                                                                */
+  /* ------------------------------------------------------------------ */
+
+  function save() {
+    try {
+      localStorage.setItem(KEY_STATE, JSON.stringify({
+        v: 1,
+        values: valuesOfCells(),
+        score: G.score,
+        moves: G.moves,
+        merges: G.merges,
+        won: G.won,
+        continued: G.continued,
+        over: G.over,
+        history: G.history.slice(-MAX_HISTORY),
+        ts: Date.now()
+      }));
+      localStorage.setItem(KEY_BEST, String(G.best));
+    } catch (e) {}
+  }
+
+  function loadSaved() {
+    var raw;
+    try { raw = localStorage.getItem(KEY_STATE); } catch (e) { return false; }
+    if (!raw) return false;
+    var d;
+    try { d = JSON.parse(raw); } catch (e) { return false; }
+    if (!d || !Array.isArray(d.values) || d.values.length !== 16) return false;
+    var values = d.values.map(function (x) { return Number(x) || 0; });
+    if (!values.every(isValue)) return false;
+    if (!values.some(function (v) { return v > 0; })) return false;
+
+    G.score = Math.max(0, Number(d.score) || 0);
+    G.moves = Math.max(0, Number(d.moves) || 0);
+    G.merges = Math.max(0, Number(d.merges) || 0);
+    G.won = !!d.won;
+    G.continued = !!d.continued;
+    G.over = !!d.over;
+    G.best = Math.max(G.best, G.score, Number(d.best) || 0);
+    G.history = normalizeHistory(d.history);
+    restoreValues(values);
+    if (!G.cells.some(Boolean)) addRandomTile();
+    if (G.cells.filter(Boolean).length === 1) addRandomTile();
+    if (!canMove()) G.over = true;
+    setStatus(G.over ? '已恢复上次对局' : '已恢复上次进度');
+    return true;
+  }
+
+  function normalizeHistory(list) {
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (!s || !Array.isArray(s.values) || s.values.length !== 16) continue;
+      var vals = s.values.map(function (x) { return Number(x) || 0; });
+      if (!vals.every(isValue)) continue;
+      out.push({
+        values: vals,
+        score: Math.max(0, Number(s.score) || 0),
+        moves: Math.max(0, Number(s.moves) || 0),
+        merges: Math.max(0, Number(s.merges) || 0),
+        won: !!s.won,
+        continued: !!s.continued
+      });
+    }
+    return out.slice(-MAX_HISTORY);
+  }
+
+  function readBest() {
+    var n = 0;
+    try { n = parseInt(localStorage.getItem(KEY_BEST), 10) || 0; } catch (e) {}
+    return Math.max(0, n);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 界面刷新                                                            */
+  /* ------------------------------------------------------------------ */
+
+  function updateUI() {
+    var max = maxTile();
+    if (G.score > G.best) {
+      G.best = G.score;
+      try { localStorage.setItem(KEY_BEST, String(G.best)); } catch (e) {}
+      if (el.bestBox) {
+        el.bestBox.classList.add('is-record');
+        clearTimeout(bestTimer);
+        bestTimer = setTimeout(function () { el.bestBox.classList.remove('is-record'); }, 1600);
+      }
+    }
+    if (el.score) {
+      el.score.textContent = fmt(G.score);
+      if (G.score !== G.lastScore) {
+        bump(el.score);
+        G.lastScore = G.score;
+      }
+    }
+    if (el.best) el.best.textContent = fmt(G.best);
+    if (el.moves) el.moves.textContent = fmt(G.moves);
+    if (el.merges) el.merges.textContent = fmt(G.merges);
+    if (el.maxTile) el.maxTile.textContent = fmt(max);
+    if (el.undoCount) el.undoCount.textContent = String(G.history.length);
+    if (el.undo) {
+      el.undo.disabled = G.history.length === 0 || G.animating;
+      el.undo.setAttribute('aria-disabled', el.undo.disabled ? 'true' : 'false');
+    }
+    if (el.operator) {
+      el.operator.textContent = G.over ? '本局结束 · 等待重开' :
+        (G.won && !G.continued ? '目标已达成 · 等待选择' : '等待输入 · 最大 ' + fmt(max));
+    }
+    if (el.board) {
+      el.board.setAttribute('aria-label',
+        '2048 棋盘。分数 ' + G.score + '，最高分 ' + G.best + '，最大方块 ' + max +
+        '。当前' + (G.over ? '已结束' : '进行中') + '。');
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 弹层                                                                */
+  /* ------------------------------------------------------------------ */
+
+  var OVERLAY_TEXT = {
+    over: {
+      code: 'NO MOVES / 本局结束', title: '棋盘满了',
+      text: function () {
+        return '没有可移动的方向了。本局最大方块 ' + fmt(maxTile()) + '，得分 ' + fmt(G.score) + '。';
+      },
+      primary: '再来一局', secondary: '撤销一步'
+    },
+    win: {
+      code: 'TARGET REACHED / 2048', title: '2048 达成',
+      text: function () { return '数字已经合到 2048，记录已写入。继续冲 4096，或者重新开一局。'; },
+      primary: '继续挑战', secondary: '再来一局'
+    },
+    restart: {
+      code: 'RESET / 确认', title: '重新开局？',
+      text: function () { return '当前棋盘与分数会被清空。最高分和本地记录会保留。'; },
+      primary: '确认重开', secondary: '继续这局'
+    },
+    help: {
+      code: 'MANUAL / 玩法', title: '把数字撞在一起',
+      text: function () { return '每滑动一次，所有方块朝同一方向移动；两个相同数字相遇时合并。'; },
+      primary: '知道了', secondary: ''
+    }
+  };
+
+  function showOverlay(mode) {
+    if (!OVERLAY_TEXT[mode] || overlayMode) return;
+    overlayMode = mode;
+    var c = OVERLAY_TEXT[mode];
+    lastFocus = document.activeElement;
+    el.overlayCode.textContent = c.code;
+    el.overlayTitle.textContent = c.title;
+    el.overlayText.textContent = c.text();
+    el.overlayExtra.classList.toggle('show', mode === 'help');
+    el.finalRow.hidden = mode === 'help';
+    el.finalScore.textContent = fmt(G.score);
+    el.primary.textContent = c.primary;
+    el.secondary.textContent = c.secondary || '';
+    el.secondary.hidden = !c.secondary;
+    el.close.hidden = !(mode === 'help' || mode === 'restart');
+    if (mode === 'over') {
+      el.secondary.disabled = G.history.length === 0;
+    } else {
+      el.secondary.disabled = false;
+    }
+    el.overlay.hidden = false;
+    el.overlay.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    requestAnimationFrame(function () { el.overlay.classList.add('show'); });
+    setTimeout(function () {
+      if (!el.primary.hidden) el.primary.focus({ preventScroll: true });
+    }, 40);
+  }
+
+  function closeOverlay(force) {
+    if (!overlayMode) return;
+    var mode = overlayMode;
+    overlayMode = '';
+    el.overlay.classList.remove('show');
+    el.overlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('modal-open');
+    setTimeout(function () {
+      if (!overlayMode) el.overlay.hidden = true;
+    }, reduceMotion ? 0 : 190);
+    if (!force) {
+      setTimeout(function () {
+        if (!overlayMode) {
+          try { el.board.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }, 10);
+    }
+  }
+
+  function primaryAction() {
+    if (!overlayMode) return;
+    var mode = overlayMode;
+    if (mode === 'over') { newGame(); return; }
+    if (mode === 'win') {
+      G.continued = true;
+      var stuck = !canMove();
+      closeOverlay();
+      save();
+      if (stuck) {
+        G.over = true;
+        save();
+        setTimeout(function () { if (!overlayMode) showOverlay('over'); }, 260);
+      } else {
+        setStatus('继续挑战');
+      }
+      return;
+    }
+    if (mode === 'restart') { newGame(); return; }
+    closeOverlay();
+  }
+
+  function secondaryAction() {
+    if (!overlayMode) return;
+    var mode = overlayMode;
+    if (mode === 'over') { closeOverlay(true); undo(); return; }
+    if (mode === 'win') { newGame(); return; }
+    closeOverlay();
+  }
+
+  function trapFocus(e) {
+    if (e.key !== 'Tab') return;
+    var nodes = el.overlay.querySelectorAll('button:not([hidden]):not([disabled])');
+    if (!nodes.length) return;
+    var first = nodes[0];
+    var last = nodes[nodes.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 事件                                                                */
+  /* ------------------------------------------------------------------ */
+
+  function bindEvents() {
+    el.undo.addEventListener('click', undo);
+    el.restart.addEventListener('click', requestRestart);
+    el.sound.addEventListener('click', toggleMute);
+    el.help.addEventListener('click', function () { showOverlay('help'); });
+    el.primary.addEventListener('click', primaryAction);
+    el.secondary.addEventListener('click', secondaryAction);
+    el.close.addEventListener('click', function () { closeOverlay(); });
+    el.overlay.addEventListener('click', function (e) {
+      if (e.target === el.overlay && (overlayMode === 'help' || overlayMode === 'restart')) closeOverlay();
+    });
+
+    el.overlay.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && (overlayMode === 'help' || overlayMode === 'restart')) {
+        e.preventDefault();
+        closeOverlay();
+        return;
+      }
+      trapFocus(e);
+    });
+
+    window.addEventListener('keydown', function (e) {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      var k = String(e.key || '').toLowerCase();
+      if (overlayMode) return;
+      if (k === 'arrowleft' || k === 'a') { e.preventDefault(); move('left'); }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); move('right'); }
+      else if (k === 'arrowup' || k === 'w') { e.preventDefault(); move('up'); }
+      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); move('down'); }
+      else if (k === 'z') { e.preventDefault(); undo(); }
+      else if (k === 'r') { e.preventDefault(); requestRestart(); }
+      else if (k === 'm') { e.preventDefault(); toggleMute(); }
+      else if (k === 'h' || k === '?') { e.preventDefault(); showOverlay('help'); }
+    });
+
+    el.board.addEventListener('pointerdown', function (e) {
+      if (overlayMode) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pointer = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      el.board.classList.add('pressed');
+      try { el.board.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    el.board.addEventListener('pointerup', function (e) {
+      if (!pointer) return;
+      var dx = e.clientX - pointer.x;
+      var dy = e.clientY - pointer.y;
+      pointer = null;
+      el.board.classList.remove('pressed');
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+      if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+      else move(dy > 0 ? 'down' : 'up');
+    });
+
+    el.board.addEventListener('pointercancel', function () {
+      pointer = null;
+      el.board.classList.remove('pressed');
+    });
+
+    el.board.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+    window.addEventListener('resize', function () { ensureMetrics(false); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) save();
+    });
+    window.addEventListener('pagehide', save);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 启动                                                                */
+  /* ------------------------------------------------------------------ */
+
+  function boot() {
+    if (booted) return;
+    booted = true;
+    buildGrid();
+    bindEvents();
+
+    G.best = readBest();
+    try { G.muted = localStorage.getItem(KEY_MUTE) === '1'; } catch (e) {}
+    syncSound();
+
+    var restored = loadSaved();
+    if (!restored) newGame({ silent: true });
+    updateUI();
+    ensureMetrics(true);
+
+    if (restored && G.over) {
+      setStatus('上一局已结束', 'bad');
+      setTimeout(function () { showOverlay('over'); }, 420);
+    }
+
+    if (window.ResizeObserver) {
+      try {
+        var ro = new ResizeObserver(function () { ensureMetrics(false); });
+        ro.observe(el.field);
+      } catch (e) {}
+    }
+
+    requestAnimationFrame(function () { ensureMetrics(false); });
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { ensureMetrics(false); }).catch(function () {});
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 调试接口（大厅冒烟测试用）                                          */
+  /* ------------------------------------------------------------------ */
+
+  window.__game2048 = {
+    state: function () {
+      return {
+        values: valuesOfCells(),
+        score: G.score,
+        best: G.best,
+        moves: G.moves,
+        merges: G.merges,
+        max: maxTile(),
+        won: G.won,
+        over: G.over,
+        history: G.history.length,
+        canMove: canMove()
+      };
+    },
+    move: move,
+    undo: undo,
+    newGame: newGame,
+    setBoard: function (values, score) {
+      clearPending();
+      el.tileLayer.innerHTML = '';
+      G.cells = new Array(16).fill(null);
+      G.history = [];
+      G.score = Math.max(0, Number(score) || 0);
+      G.moves = 0;
+      G.merges = 0;
+      G.won = false;
+      G.continued = false;
+      G.over = false;
+      for (var i = 0; i < 16; i++) {
+        var v = Number(values && values[i]) || 0;
+        if (v > 0) spawnTile(v, i, false);
+      }
+      ensureMetrics(true);
+      updateUI();
+      save();
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+})();
+</script>
+</body>
+</html>

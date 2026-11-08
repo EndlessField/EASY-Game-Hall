@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'breach.html'), 'utf8');
-const code = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const code = html.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1];
 
 function makeCtx() {
   const t = {

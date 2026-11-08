@@ -1,5 +1,5 @@
 // 构建收尾: ASCII 名产物 -> 中文交付名, 并刷新宿主生成的大厅页 _hall.html。
-// 全程只有这一个大厅可执行文件: Z:\Root\游戏大厅.exe
+// 全程只有这一个大厅可执行文件: <root>\游戏大厅.exe
 //
 // 说明: 不再产出独立的「游戏大厅.html」—— 大厅只保留 WebView2 版本。
 //       _hall.html 是宿主每次启动都会重写的内部页面(也是 tests\ 审计的对象),
@@ -8,8 +8,10 @@
 // 注意: 子进程 stdout 重定向到**文件**而不是管道 —— 某些受限宿主里 stdio:'pipe' 会因
 //       EPERM 失败, 落盘再读既稳又能留日志。
 const fs = require('fs');
+const path = require('path');
 const { execFileSync } = require('child_process');
-const ROOT = 'Z:\\Root\\';
+// 相对本文件定位: <root>\_dev\cpp\rename_hall.js -> <root>\
+const ROOT = path.resolve(__dirname, '..', '..') + path.sep;
 const src = ROOT + '_build_hall.exe';
 const dst = ROOT + '游戏大厅.exe';
 

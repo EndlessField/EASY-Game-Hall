@@ -1,96 +1,83 @@
 # EASY Game Hall · 游戏大厅
 
-EASY Game Hall 是一个 **Windows 本地单机游戏大厅**：一个 32 位 WebView2 宿主窗口，卡片式游戏库，所有游戏离线可玩、零网络依赖。
+**Windows 本地单机游戏大厅**：一个 32 位 WebView2 宿主窗口，卡片式游戏库；所有游戏离线可玩、零网络依赖。
 
-当前版本：**0.2**（9 款游戏：5 款网页游戏 + 4 款本地程序）
+当前版本：**v1.0**（2026-11-08）· **12 款游戏**（8 款网页 + 4 款本地程序）
 
 ## 游戏
 
 | 游戏 | 类型 | 说明 |
 |---|---|---|
-| 交火 | 网页 / 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档 |
-| 贪吃蛇 | 网页 | 多主题皮肤、本地最高分、触屏/键盘双操作 |
-| 太空射手 | 网页 | 弹幕射击 |
-| 俄罗斯方块 | 网页 | 经典方块、断点续玩 |
-| 扫雷 | 网页 | 无猜版扫雷 |
-| 丧尸末日 / 如果你被困在了同一天 / 狼人杀 / 猫国建设者 | 本地程序 | 4 个独立 exe，一键启动 |
+| 交火 | 网页 · 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档（v3.6.2） |
+| 五子棋 | 网页 | 15×15，三档 AI（入门 / 进阶 / 棋待诏），同屏双人，离线单文件 |
+| 21 点 | 网页 | AI 或同屏双人，三张牌桌，下注 / 要牌 / 停牌 / 加倍 / 分牌 |
+| 贪吃蛇 | 网页 | 多主题皮肤、本地最高分、触屏与键盘双操作 |
+| 太空射手 | 网页 | 竖版弹幕射击，三档难度，Boss 战与僚机合成 |
+| 俄罗斯方块 | 网页 | 经典方块、等级加速、多套主题、断点续玩 |
+| 2048 | 网页 | 数字合成、自动存档、撤销一步、合成音效 |
+| 扫雷 | 网页 | 无猜版扫雷，小中盘纯推理可通关 |
+| 丧尸末日 / 如果你被困在了同一天 / 狼人杀 / 猫国建设者 | 本地程序 | 4 个独立 32 位 exe，一键启动 |
+
+## 下载与安装
+
+到 [Releases](https://github.com/EndlessField/EASY-Game-Hall/releases/latest) 下载：
+
+| 文件 | 说明 |
+|---|---|
+| `EASY-Game-Hall_v1.0_Setup.exe` | 安装版（约 117 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
+| `EASY-Game-Hall_v1.0_Portable.zip` | 绿色版（约 160 MB）。解压到任意目录，双击 `游戏大厅.exe` |
+| `SHA256SUMS.txt` | 上面两个文件的 SHA256 |
+
+系统要求：
+
+- Windows 7 **SP1 + KB4474419** / 8 / 8.1 / 10 / 11，32 位与 64 位均可。
+- 包内自带 **WebView2 109.0.1518.78 x86 固定版**；Win7/8/8.1 不联网也能跑，Win10/11 优先用系统 WebView2。
+- 不需要 .NET、VC++ 运行库或联网。
 
 ## 目录
 
 ```text
 EASY-Game-Hall/
-├── Root/                  游戏大厅运行目录（安装源）
-│   ├── 游戏大厅.exe        唯一入口（32 位，静态链接 WebView2Loader）
-│   ├── games.json         游戏清单
-│   ├── photo.ico          大厅图标（快捷方式/卸载项默认使用）
-│   ├── README.md          游戏库详细说明
-│   ├── VERSION.txt        0.2
-│   ├── version.json
-│   ├── game/              网页游戏 + 本地程序 + 共享图标字体
-│   └── _dev/              大厅源码 / 测试 / 构建脚本（已剔除 WebView2 SDK 与旧归档）
-├── 安装制作/               Windows 安装包制作工程
-│   ├── 脚本/               install.ps1 / uninstall.ps1 / 安装.bat / 卸载游戏大厅.bat
-│   ├── build.ps1           打包脚本
-│   ├── 安装说明_模板.txt
-│   └── README.md           参数、构建、编码说明
+├── Root/                    游戏大厅运行目录（安装源 / 绿色版内容）
+│   ├── 游戏大厅.exe          32 位 x86 WebView2 宿主
+│   ├── WebView2Loader.dll
+│   ├── games.json           12 款游戏清单
+│   ├── game/                所有游戏
+│   ├── _dev/                大厅 C++ 源码与 Node 测试
+│   └── _runtime/            运行时生成（存档，不提交）
+├── 安装制作/                 NSIS 安装器与一键构建脚本
 ├── README.md
-├── CHANGELOG.md
-└── .gitignore
+└── CHANGELOG.md
 ```
 
-## 直接运行
+`Root/_runtime`、`安装制作/redist`、发布目录与 zip 不提交到仓库；完整离线运行时与安装包见 Releases。
 
-1. 需要系统的 **Microsoft Edge WebView2 Runtime**（Windows 11 自带；Windows 10 多数已安装）。
-2. 双击 `Root/游戏大厅.exe`。
-3. 如果提示缺少 WebView2，安装 Evergreen Runtime 后再试。
+## 从源码构建
 
-> 大厅是 32 位程序，在 32 位 Windows 原生运行，在 64 位 Windows 通过 WOW64 运行；不需要 `WebView2Loader.dll`。
+需要：Visual Studio 2022 C++ 工具链（x86）、NSIS 3.10、WebView2 109 x86 固定版（放在 `安装制作\redist\wv2-109\extracted`）。
 
-### 完整离线安装包
-
-1. 把以下文件放进 `安装制作/redist/`：
-   - `MicrosoftEdgeWebView2RuntimeInstallerX64.exe`
-   - `MicrosoftEdgeWebView2RuntimeInstallerX86.exe`
-   - `360cse_23.0.1253.0.exe`（360 极速浏览器，可选）
-2. 运行：
-
-```powershell
-cd 安装制作
-powershell -ExecutionPolicy Bypass -File .\build.ps1
+```bat
+Root\_dev\cpp\build_game_hall.bat
+powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.0
 ```
 
-3. 产物：`发布\游戏大厅_v0.2_安装包\` 和 `游戏大厅_v0.2_安装包.zip`。
+产物在 `发布\`：完整包目录、`游戏大厅_v1.0_完整包.zip`、`游戏大厅_v1.0_安装程序.exe`、`SHA256SUMS.txt`。
 
-### 仅构建 payload（本机已有 WebView2）
+## 测试
 
-```powershell
-cd 安装制作
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipRedistCheck -NoZip
+```bat
+cd Root\_dev\tests
+node hall_check.js         :: 清单 / 页面 / 本地依赖 / 图标
+node hall_page_test.js     :: 大厅页卡片、搜索、过滤、宿主消息
+node games_smoke_test.js   :: 11 个网页页面在 DOM 桩里各跑 90 帧
+
+cd Root\game\breach
+node tests\run_all.js      :: 交火 25 个测试
 ```
 
-这会生成不含 `redist\` 的安装目录；安装器检测到 WebView2 已存在时可以直接安装。
+v1.0 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 12/12、交火 25/25；
+`--selftest` 3/3，`--probe-all` 11 个页面 `errors=0`。
 
-## 安装 / 卸载
+## 许可
 
-- 安装：双击安装包里的 `安装.bat`。安装器会先询问安装目录：
-  - 直接回车 = 默认目录（已装过则用已装目录，否则 `%LOCALAPPDATA%\Programs\游戏大厅`）；
-  - 直接输入完整路径 = 装到那里，例如 `Z:\Root`、`G:\Fire\fontawesome-free-7.3.1-web`。
-- 安装器会检查 WebView2、现代浏览器（排除 IE）和目标目录已安装版本，再决定安装 / 升级 / 修复 / 跳过。
-- 桌面和开始菜单快捷方式图标使用安装目录下的 `photo.ico`。
-- 卸载：安装目录下 `卸载游戏大厅.bat`，或 Windows 设置 → 应用 → 游戏大厅。
-- 卸载默认保留网页存档，移动到 `%LOCALAPPDATA%\游戏大厅_存档备份\<时间戳>\`。
-
-更详细说明见 [安装制作/README.md](安装制作/README.md) 和 [Root/README.md](Root/README.md)。
-
-## v0.2 变更
-
-- 大厅图标默认使用 `photo.ico`（快捷方式、卸载项）。
-- 新增可见卸载脚本 `卸载游戏大厅.bat`（安装根目录 / 安装包根目录）。
-- 安装器默认询问安装目录，支持直接输入路径。
-- 卸载时只删除指向当前安装目录的注册表项，避免误删另一份安装。
-
-## 完整离线包
-
-本地完整离线包（含 WebView2 x64/x86 + 360cse）约 **494 MB**，未提交到 Git 仓库（GitHub 普通文件限制 100 MB）。需要时按上面的“完整离线安装包”步骤在本地构建，或从本地 `发布/` 目录取得。
-
-## **FontAwesome Free 7.3.1** — 图标字体，许可见 `Root/game/lib/fontawesome-free-7.3.1-web/LICENSE.txt` 与 `Root/game/breach/fontawesome-free-7.3.1-web/LICENSE.txt`。
+游戏与代码见仓库内各目录的 README / LICENSE。交火为 MIT。

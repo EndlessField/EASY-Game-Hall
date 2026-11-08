@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'game', 'breach.html'), 'utf8');
-const m = html.match(/<script>([\s\S]*?)<\/script>/);
+const m = html.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/);
 if (!m) { console.log('NO SCRIPT'); process.exit(1); }
 const code = m[1];
 

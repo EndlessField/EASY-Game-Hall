@@ -17,7 +17,7 @@ function makeEl() {
   return { style: {}, classList: { add() {}, remove() {}, toggle() {} }, addEventListener() {}, appendChild() {}, textContent: '', innerHTML: '', width: 0, height: 0, getContext: () => makeCtx(), onclick: null };
 }
 function loadGame(file) {
-  const code = fs.readFileSync(path.join(DIR, file), 'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+  const code = fs.readFileSync(path.join(DIR, file), 'utf8').match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1];
   const els = {}; const store = {};
   const sb = {
     console, performance: { now: () => Date.now() }, requestAnimationFrame: () => 1,

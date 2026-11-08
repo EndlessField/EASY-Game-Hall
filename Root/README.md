@@ -1,26 +1,30 @@
 # 游戏大厅 · 本地单机游戏库
 
-本地单机游戏合集，**全部离线可玩、零网络依赖**。共 **9 款游戏**：5 款网页游戏 + 4 款本地程序。
+本地单机游戏合集，**全部离线可玩、零网络依赖**。共 **12 款游戏**：8 款网页游戏 + 4 款本地程序。
 其中「交火」是**一款游戏、四个页面**（主页 / 整备大厅 / 战役 / 长街尸潮），在大厅里只占一张卡片。
 
-> 本文以 `Z:\Root` 为例；实际可以安装在任意目录。安装包默认装到
-> `%LOCALAPPDATA%\Programs\游戏大厅`（当前用户，不需要管理员），见下面「安装 / 升级」。
+> 本文以安装目录为例（绿色版就是解压出来的那个文件夹；安装版默认装到
+> `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户、不需要管理员），见下面「安装 / 使用」。
 
 ## 目录结构
 
-根目录只有 6 个安装文件 + 3 个文件夹，一眼能看清：
+根目录只有 8 个安装文件 + 3 个文件夹，一眼能看清：
 
 ```
-Z:\Root\
+游戏大厅\
 ├── 游戏大厅.exe             ★ 唯一入口（单进程 · 单窗口 · 单 WebView2 · 32 位）
+├── WebView2Loader.dll      WebView2 加载器（与 exe 同目录，不能少）
 ├── games.json              ★ 游戏清单：名字/分组/封面/说明 + modes 子页面
 ├── photo.ico               ★ 大厅图标（桌面/开始菜单快捷方式默认使用）
+├── 使用说明.txt             给玩家看的说明（Win7 补丁、绿色版/安装版、存档在哪）
 ├── README.md
-├── VERSION.txt             安装包版本（0.2）
+├── VERSION.txt             安装包版本（1.0）
 ├── version.json            版本标记（安装器读取）
 │
+├── runtime\webview2-109-x86\   WebView2 109 固定版运行时（Win7/8/8.1 必需，约 300 MB）
+│
 ├── game\                    ★ 所有游戏都在这里
-│   ├── breach\                    交火 v3.5.1（四个页面 + 自带 25 个测试 + 4 个探针）
+│   ├── breach\                    交火 v3.6.2（四个页面 + 自带 25 个测试 + 4 个探针）
 │   │   ├── index.html                   主页（教程 / 战绩 / 存档位 / 排行榜 / 五图预览）
 │   │   ├── game\hub.html                 整备大厅（装备 / 难度 / 地图 / 18 项升级 / 军衔晋升钢印 / 成就 / 排行榜 / 账户）
 │   │   ├── game\breach.html              战役本体（战斗 / 战术指令 / 破墙 / 诱饵 / 断电 / 作业图）
@@ -30,6 +34,9 @@ Z:\Root\
 │   │   └── tests\                        25 个断言测试 + 4 个探针 + run_all.js
 │   ├── 程序\                      4 款本地程序（丧尸末日 / 如果你被困在了同一天 / 狼人杀 / 猫国建设者）
 │   ├── 贪吃蛇.html / 太空射手.html / 俄罗斯方块.html
+│   ├── 2048.html                   2048 数字合成（自动存档 / 撤销 / 合成音效）
+│   ├── 五子棋.html                 弈间五子棋（15×15 / 三档 AI / 双人同屏）
+│   ├── 21点.html                   BLACKJACK 21 点（AI 或双人同屏 / 加倍 / 分牌）
 │   ├── 扫雷\
 │   │   ├── 扫雷游戏.html
 │   │   └── assets\                       扫雷自带的样式与贴图
@@ -41,7 +48,7 @@ Z:\Root\
 │   │   └── _legacy_lobby\       旧的三套大厅源码与旧产物
 │   ├── tests\                   大厅与全库的 Node 测试（3 个脚本）
 │   ├── _archive\                旧版游戏归档
-│   │   ├── 交火_v3.0\             交火 v3.5.1 的旧版（v3.0 四个页面 + 自带测试 + v3.0 的三份设计文档）
+│   │   ├── 交火_v3.0\             交火 v3.0 的旧版（v3.0 四个页面 + 自带测试 + v3.0 的三份设计文档）
 │   │   └── 破门而入_v2.0\         交火的前身（v2.0 四个页面 + 自带测试），升级时整体留下
 │   └── _backup_before_merge_*\  最早那批破门而入页面快照（已过时，可删）
 │
@@ -53,9 +60,9 @@ Z:\Root\
 > 根目录里若多出 `交火存档_*.json`，那是你自己从游戏里**导出**的存档（玩家数据），不是安装内容，删不删都行。
 
 > **大厅是 32 位程序**：`游戏大厅.exe` 编成 x86，在 32 位 Windows 上原生运行，在 64 位 Windows 上
-> 走 WOW64 也一样运行（WebView2 浏览器进程仍按系统架构起，实测 64 位系统上跑的就是 64 位
-> `msedgewebview2.exe`）。WebView2 加载器已经**静态链入**，根目录不再需要 `WebView2Loader.dll`
-> —— 少一个文件可丢，也彻底没有"exe 与 dll 位数对不上"这类问题。详见下面「32 位系统」。
+> 走 WOW64 也一样运行。加载器是 `WebView2Loader.dll`（必须与 exe 同目录，不能只拷 exe）；
+> 包内另带 `runtime\webview2-109-x86\` 固定版运行时，Windows 7 / 8 / 8.1 不联网也能跑。
+> 详见下面「32 位系统 / Windows 7」。
 
 > **图标字体有两份，都在用**：
 > `game\lib\fontawesome-free-7.3.1-web\` 供三个小游戏（贪吃蛇 / 太空射手 / 俄罗斯方块）引用；
@@ -73,40 +80,32 @@ Z:\Root\
 
 > 大厅只保留 WebView2 版本（原先那份可双击的 `游戏大厅.html` 已删除）。
 > `游戏大厅.exe` 是 **32 位(x86)** 程序：32 位 Windows 原生跑，64 位 Windows 走 WOW64 也能跑，
-> 一套产物覆盖两种系统；WebView2 加载器已静态链入，**不需要** `WebView2Loader.dll`。
-> 只依赖系统的 Edge WebView2 Runtime；缺 Runtime 或初始化超时会给明确的错误提示，不会白屏。
+> 一套产物覆盖两种系统。
+> 运行时优先用系统装的 Edge WebView2；系统没有（Win7/8/8.1 基本都没有）就用包里自带的
+> `runtime\webview2-109-x86\`，全程不需要联网、不需要管理员。缺运行时或初始化超时会给出
+> 明确的错误提示，不会白屏。
 
-## 安装 / 升级（安装包 v0.2）
+## 安装 / 使用（安装包 v1.0）
 
-发布包解压后双击 **`安装.bat`**。安装器会先询问安装目录：
+发布目录里有两个东西，任选一种：
 
-- **直接回车** → 用默认目录；
-- **直接输入完整路径** → 装到那里，例如 `Z:\Root`、`G:\Fire\fontawesome-free-7.3.1-web`；
-  路径不需要加引号，带空格也可以整行输入。
+| 方式 | 文件 | 说明 |
+|---|---|---|
+| 绿色版 | `游戏大厅_v1.0_完整包.zip` | 解压到任意目录 → 双击 `游戏大厅.exe`；不写注册表、不需要管理员 |
+| 安装版 | `游戏大厅_v1.0_安装程序.exe` | 按向导装到 `%LOCALAPPDATA%\Programs\游戏大厅`，建桌面/开始菜单快捷方式和卸载项 |
 
-| 项目 | 说明 |
-|---|---|
-| 默认目录 | 本机已装过 → 已安装目录（如 `Z:\Root`）；没装过 → `%LOCALAPPDATA%\Programs\游戏大厅` |
-| 桌面快捷方式 | `游戏大厅.lnk`（指向安装目录的 `游戏大厅.exe`，图标用 `photo.ico`） |
-| 开始菜单 | `程序\游戏大厅.lnk`（图标同上） |
-| 卸载 | 设置 → 应用 → 游戏大厅，或安装目录下 `卸载游戏大厅.bat` |
+安装器（NSIS，v0.3 重写）：
 
-安装器会依次检查：
+- 只写 `HKCU`，**不需要管理员**；检测到已安装会提示覆盖升级，已装目录会保留 `_runtime` 存档。
+- 不再依赖 PowerShell：Win7 默认只有 PowerShell 2.0，旧版 `install.ps1` 的 `#requires -Version 5.1`
+  在 Win7 上会直接失败。—— v0.3 的安装器是原生 exe，Win7 SP1 双击就能装。
+- **不再安装 WebView2**：109 固定版已经随包放在 `runtime\webview2-109-x86\`，
+  不写注册表、不联网、不需要 VC++ 运行库。
+- 卸载：开始菜单 → 游戏大厅 → 卸载游戏大厅，或 控制面板 → 程序和功能；
+  卸载时会问是否保留 `_runtime`（存档）。
 
-1. **安装包完整性**（`payload\游戏大厅.exe`、`games.json`、`game\`）；
-2. **安装目录 + 已安装版本**：目标目录没有 → 全新安装；旧版 → 覆盖升级并保留 `_runtime` 存档；
-   同版本 → 校验 97 个文件的 SHA256，缺文件就修复；更新版本 → 默认不降级；
-3. **WebView2 运行时**：缺失时按系统位数静默安装 `redist\MicrosoftEdgeWebView2RuntimeInstallerX64/X86.exe`；
-4. **现代浏览器**（排除 IE）：Edge / Chrome / Firefox / 360 / QQ / Opera / Brave / Vivaldi 等；
-   一个都没有时安装 `redist\360cse_23.0.1253.0.exe`（360 极速浏览器）。
-
-> 包内是 **360cse（360 极速浏览器）**，不是 360se（360 安全浏览器）；两者都是 Chromium 内核。
-> 大厅本身用 WebView2 显示网页，外部浏览器只是兜底。
->
-> 不想询问、直接指定：`powershell -ExecutionPolicy Bypass -File install.ps1 -InstallDir "D:\Games\游戏大厅"`；
-> 或加 `-NoPrompt` 用默认目录。装到 Program Files：以管理员身份运行后加 `-Machine`；
-> 强制重装/降级：加 `-Force`；只看计划不动文件：加 `-DryRun`。
-> 安装器日志在 `%TEMP%\游戏大厅_安装日志_*.log`，全部 UTF-8，不会出现“锟斤拷”。
+> 手动指定目录：`游戏大厅_v1.0_安装程序.exe /S /D=D:\Games\游戏大厅`（静默安装，`/D` 必须是最后一个参数）。
+> 绿色版没有任何安装动作，删文件夹即卸载；存档在 `_runtime\profile\`，想保留就先备份它。
 
 ### 大厅快捷键
 
@@ -120,22 +119,24 @@ Z:\Root\
 | `F1` / `Alt+←` | 从任意游戏页返回大厅 |
 | 鼠标移到**窗口顶部** | 滑出「← 游戏大厅」浮条（平时完全隐藏，不遮挡游戏 HUD） |
 
-## 32 位系统（x86）
+## 32 位系统（x86）与 Windows 7
 
 | 项目 | 说明 |
 |---|---|
 | 位数 | `游戏大厅.exe` 默认编成 **32 位(x86)**：32 位 Windows 原生运行，64 位 Windows 通过 WOW64 运行，**一套产物覆盖两种系统**，不用另下 64 位版本 |
-| 依赖 | 只需要系统的 **Edge WebView2 Runtime**。32 位系统装 x86 运行时、64 位系统装 x64 运行时，两种都能被这个 32 位大厅使用（实测：Windows 11 64 位 + x64 运行时 155，32 位大厅创建 WebView2 控制器 `hr=0`，8 个页面全部 `errors=0`） |
-| 不需要 | `WebView2Loader.dll` 已改成静态链接（`WebView2LoaderStatic.lib`），根目录不再有这个文件；也不依赖 VC++ 运行库（`/MT` 静态 CRT，导入表里只有系统 DLL） |
-| 4 款本地程序 | `game\程序\*.exe` 本来就是 32 位，32 位系统直接能跑 |
-| 老系统 | Windows 7 / 8.1 微软已停止 WebView2 支持，只能用 **109 及更早的固定版本运行时**：解压后把环境变量 `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` 指向那个目录即可（WebView2 加载器原生支持）。大厅对 DPI 感知也做了运行时降级（取不到 `SetProcessDpiAwarenessContext` 就退回 `SetProcessDPIAware`），不会在加载器阶段报"找不到入口点"。这两个系统**没有实测** |
+| 运行时 | 两选一：① 系统已装的 **Edge WebView2**（Win10/11 一般自带）；② 包内 `runtime\webview2-109-x86\`（109.0.1518.78 x86 固定版）。Win7/8/8.1 先用 ②；Win10/11 先用 ①，失败自动退 ② |
+| 不需要 | 不需要 .NET、不需要 VC++ 运行库（`/MT` 静态 CRT；109 运行时目录自带 `vcruntime140/msvcp140`）、不需要联网、不需要管理员 |
+| 目录依赖 | `游戏大厅.exe` 必须和 `WebView2Loader.dll`、`games.json`、`game\`、`runtime\` 放在一起；单独拷一个 exe 跑不起来 |
+| 4 款本地程序 | `game\程序\*.exe` 本来就是 32 位、只依赖 `msvcrt.dll`，32 位系统直接能跑 |
+| Windows 7 / 8.1 | 用包内 **109 固定版运行时**（微软最后支持 Win7 的版本）。Win7 需要 **SP1 + KB4474419**（SHA-2 代码签名支持）；缺补丁时 Edge/WebView2 的签名校验会失败。大厅对 DPI 感知做了运行时降级（取不到 `SetProcessDpiAwarenessContext` 就退回 `SetProcessDPIAware`），不会在加载器阶段报"找不到入口点" |
+| 老系统的验证 | 在 Win11 上强制 `--runtime=bundled`（即 Win7 会走的 109 内核）实测：`--selftest` 3/3 通过，`--probe-all` 9 个页面全部 `errors=0`。Win10+ 用包内 109 时会自动加 `--no-sandbox`（109 的沙箱在新系统上起不来，页面会一直不加载） |
 | 想编 64 位 | `build_game_hall.bat x64`（默认 `x86`）；产物都是同名 `游戏大厅.exe`，覆盖旧文件即可 |
 
 > 32 位进程最多只能用 2 GB 内存，但大厅宿主只是"开窗口 + 导航"的薄壳（常驻内存很小），
 > 真正吃内存的页面渲染在独立的 `msedgewebview2.exe` 里，按系统架构运行，不受这个限制。
 
 > 换到 32 位机器上可以先跑一次 `游戏大厅.exe --selftest` 验证：第一行会打印
-> `SELFTEST START … arch=x86`，三步全过（`SET-OK` / `SHARED-OK` / `CARDS=9`）就说明大厅与
+> `SELFTEST START … arch=x86`，三步全过（`SET-OK` / `SHARED-OK` / `CARDS=10`）就说明大厅与
 > WebView2 都正常。
 
 ## 新增 / 修改游戏：只改 `games.json`
@@ -190,7 +191,7 @@ Z:\Root\
 | 设计 | 说明 |
 |---|---|
 | 一个 WebView2 | 大厅页与所有网页游戏都在**同一个** `ICoreWebView2` 里 `Navigate` 切换：① 点击网页游戏 = 原地导航，不开新窗口；② `NewWindowRequested` 一律拦下 —— 本地页面回落到本实例，外链交给系统浏览器；③ 窗口客户区只有 WebView2 一个控件（界面全部由页面自己画） |
-| 本地内容同源化 | 用 `SetVirtualHostNameToFolderMapping` 把 `Z:\Root\` 映射成 `https://hall.local/`：拿到真正的同源 origin、可用 secure context、中文/空格路径统一百分号编码；运行库不支持时自动退回 `file://`（`--file` 可强制旧基址） |
+| 本地内容同源化 | 用 `SetVirtualHostNameToFolderMapping` 把 `<安装目录>\` 映射成 `https://hall.local/`：拿到真正的同源 origin、可用 secure context、中文/空格路径统一百分号编码；运行库不支持时自动退回 `file://`（`--file` 可强制旧基址） |
 | 存档不搬家就清零？不会 | 换 origin 意味着旧 `file://` 里的存档会读不到，所以**首次启动做一次性迁移**：读出 `breach_game_cfg / breach_game_save / breach_game_set / breach_game_slot / …_s / …_s2 / hall_prefs_v1` → 写进 `https://hall.local` → 落标记文件 `_runtime\profile\hall_origin_migrated_v1`，之后永不再跑。失败或 8 秒超时都只是跳过，**绝不挡路** |
 | 返回大厅 | 宿主向每个页面注入顶部浮条（默认隐藏，鼠标到顶部才滑出），另有 `F1` / `Alt+←` |
 | 无白闪 | 窗口背景与 `DefaultBackgroundColor` 都是深色；`AreBrowserAcceleratorKeysEnabled=FALSE`（`F5`/`Ctrl+R` 不会在战斗中刷新游戏） |
@@ -199,14 +200,17 @@ Z:\Root\
 ## 重新编译大厅
 
 ```bat
-Z:\Root\_dev\cpp\build_game_hall.bat
+<安装目录>\_dev\cpp\build_game_hall.bat
 ```
 
 - 源码：`_dev\cpp\GameHall.cpp`（清单解析 + WebView2 宿主 + 消息桥）与 `_dev\cpp\HallPage.hpp`（大厅页面模板）
 - 默认编 **32 位(x86)**；要 64 位就 `build_game_hall.bat x64`
-- 关键编译参数：`/utf-8`（源码含中文）、`/MT`（静态 CRT，不依赖 VC++ 运行库）、静态链入
-  `WebView2LoaderStatic.lib`（所以**不需要** `WebView2Loader.dll`）、
-  链接 `user32 shell32 ole32 gdi32 shlwapi version advapi32`、输出到 `Z:\Root\`
+- 关键编译参数：`/utf-8`（源码含中文）、`/MT`（静态 CRT，不依赖 VC++ 运行库）、
+  动态链接 `WebView2Loader.dll.lib`（**需要**同目录 `WebView2Loader.dll`）、
+  内嵌 `GameHall.manifest`（Win7~11 `supportedOS` + `dpiAware` + `asInvoker`）、
+  链接 `user32 shell32 ole32 gdi32 shlwapi version advapi32`、输出到安装根目录
+- 为什么不用 `WebView2LoaderStatic.lib`：它会静态导入 `EventSetInformation`（Windows 8+ 才有的
+  `advapi32` 导出），Win7 上会在**加载器阶段**报"找不到入口点"，程序根本起不来
 - SDK 已解包在 `_dev\cpp\wv2sdk\`（x86 / x64 / arm64 三套 loader 都在）
 - 构建收尾 `_dev\cpp\rename_hall.js` 把产物改名成 `游戏大厅.exe`、读 PE 头核对位数
   （默认期望 x86，不符直接构建失败），再调用 `--export` 刷新 `_runtime\hall.html`
@@ -215,74 +219,103 @@ Z:\Root\_dev\cpp\build_game_hall.bat
 
 ```bat
 :: 大厅与全库（3 个脚本，不依赖 exe、不需要浏览器）
-cd Z:\Root\_dev\tests
+cd <安装目录>\_dev\tests
 node hall_check.js         :: 清单审计 + 每个页面文件/本地依赖存在性 + 图标名真的有 + 「一款游戏只占一条」
 node hall_page_test.js     :: 大厅页离屏渲染：卡片/搜索/收藏/过滤/宿主消息协议/缺文件兜底
-node games_smoke_test.js   :: 全部 9 个网页游戏在 DOM 桩里各跑 90 帧，抓运行时异常、悬空 id、网络 API
+node games_smoke_test.js   :: 11 个不同网页页面（清单 12 项，交火主页与 home 同页）各跑 90 帧，抓运行时异常、悬空 id、网络 API
 
 :: 交火 v3.0 与破门而入 v2.0（两代前身）的完整测试集存档在 _dev\_archive\ 下对应目录的 tests\
-:: 交火自带的完整测试集（24 个断言测试 + 4 个探针）
-cd Z:\Root\game\breach
+:: 交火自带的完整测试集（25 个断言测试 + 4 个探针）
+cd <安装目录>\game\breach
 node tests\run_all.js
 ```
 
 > `run_all.js` 靠 `child_process` 逐个拉起测试脚本；**在禁止程序开管道**的受限沙箱里，
 > 这 25 个子进程会全部启动失败（各 0ms、无输出、看起来像"全线 FAIL"），那是沙箱边界而不是测试结论。
 > 遇到这种情况就照 `tests\run_all.js` 里的 `ORDER` 逐个直跑：`node tests\offline_test.js`、`node tests\doc_test.js`…
-> 本库最近一次（2026-10-26）就是这样逐个跑完的：**24/25 通过**；`version_test.js` 需要源码树里的
-> `.uiwork\build-package.ps1`，安装副本没带这个开发文件，其余 24 个全过；4 个探针（`fog_probe` /
-> `map_probe` / `map_render` / `street_stuck_probe`）另跑，全部正常 —— 其中 `map_render.js` 重画出的
+> 本库最近一次（2026-11-08）就是这样逐个跑完的：**25/25 通过**；`version_test.js` 需要源码树里的
+> `.uiwork\build-package.ps1` 与 `package.json`，安装副本不带这两个开发文件，验证时从
+> `.dsh-publish\repo\breach-door-cqb\` 临时借入、跑完即删。4 个探针（`fog_probe` /
+> `map_probe` / `map_render` / `street_stuck_probe`）另跑 —— 其中 `map_render.js` 重画出的
 > 5 张 `tests\_map_*.png` 与包内自带的**逐字节相同**。
 
-当前状态：**大厅侧 3 个脚本全过（`hall_check.js` 116/116）；交火 24/25（仅 `version_test.js` 缺 `.uiwork` 开发文件）；交火 4 个探针全过；32 位大厅 `--selftest` 3/3、`--probe-all` 8/8**。
+当前状态：**大厅侧 3 个脚本全过（`hall_check.js` 143/143、`hall_page_test.js` 33/33、`games_smoke_test.js` 12/12）；交火 25/25；交火 4 个探针全过。** 五子棋 / 21 点另在 Edge 无头浏览器里做过 1440×900、390×844、907×420 的打开验证。
 
 ## 自检与导出
 
 ```bat
-Z:\Root\游戏大厅.exe --selftest          :: 默认走 https://hall.local（虚拟主机）
-Z:\Root\游戏大厅.exe --selftest --file   :: 走 file:// 对比
-Z:\Root\游戏大厅.exe --probe-all         :: 逐个打开所有网页游戏, 报标题/正文/canvas 尺寸/JS 错误数
-Z:\Root\游戏大厅.exe --probe game/扫雷/扫雷游戏.html   :: 只测一个页面
-Z:\Root\游戏大厅.exe --export            :: 只生成 _runtime\hall.html(不弹窗)，供排查使用
+<安装目录>\游戏大厅.exe --selftest          :: 默认走 https://hall.local（虚拟主机）
+<安装目录>\游戏大厅.exe --selftest --file   :: 走 file:// 对比
+<安装目录>\游戏大厅.exe --probe-all         :: 逐个打开所有网页游戏, 报标题/正文/canvas 尺寸/JS 错误数
+<安装目录>\游戏大厅.exe --probe game/扫雷/扫雷游戏.html   :: 只测一个页面
+<安装目录>\游戏大厅.exe --export            :: 只生成 _runtime\hall.html(不弹窗)，供排查使用
 ```
 
 `--selftest` 里 `SHARED-OK` 是关键证据：**主页写、整备页读**能读到同一份数据，
 说明四个交火页面确实是「一款游戏、一份存档」。
 
-`--probe-all` 是「每个游戏到底打不打得开」的最终证据，实测输出（**32 位**大厅 + 本机 WebView2 155，64 位 Windows 11）：
+`--probe-all` 是「每个游戏到底打不打得开」的最终证据。下面是 **2026-11-08 的 v1.0 / 12 款版本**实测输出（**32 位**大厅 + 包内 109，`--runtime=bundled`，Windows 10 Pro 26300）：
 
 ```
-PROBE-ALL 共 8 个页面, base=https://hall.local/
-PROBE 交火: "title=交火 · 主页 | text=2463 | canvas=[mapPrev:560x233] | errors=0 | dialogs=0"
-PROBE 交火 · 整备大厅: "title=交火 · 整备大厅 | text=2188 | canvas=[mapPrev:480x200] | errors=0 | dialogs=0"
-PROBE 交火 · 战役 · 红蓝对抗: "title=交火 · 户型图红蓝对抗 | text=616 | canvas=[cv:962x635,mm:192x80,aarCanvas:1240x520] | errors=0 | dialogs=0"
-PROBE 交火 · 丧尸围城 · 长街尸潮: "title=交火 · 长街尸潮（独立玩法） | text=1338 | canvas=[cv:962x635] | errors=0 | dialogs=0"
+PROBE-ALL 共 11 个页面, base=https://hall.local/
+PROBE 交火: "title=交火 · 主页 | text=2298 | canvas=[mapPrev:560x233] | errors=0 | dialogs=0"
+PROBE 交火 · 整备大厅: "title=交火 · 整备大厅 | text=2106 | canvas=[mapPrev:480x200] | errors=0 | dialogs=0"
+PROBE 交火 · 战役 · 红蓝对抗: "title=交火 · 户型图红蓝对抗 | text=570 | canvas=[cv:1203x794,mm:192x80,aarCanvas:1240x520] | errors=0 | dialogs=0"
+PROBE 交火 · 丧尸围城 · 长街尸潮: "title=交火 · 长街尸潮（独立玩法） | text=1131 | canvas=[cv:1203x794] | errors=0 | dialogs=0"
 PROBE 贪吃蛇: "title=贪吃蛇 | text=138 | canvas=[gameCanvas:500x500] | errors=0 | dialogs=0"
-PROBE 太空射手: "title=太空射手 · 星际猎手 | text=412 | canvas=[game:800x600] | errors=0 | dialogs=0"
+PROBE 太空射手: "title=太空射手 · 星际猎手 | text=183 | canvas=[game:800x600] | errors=0 | dialogs=0"
 PROBE 俄罗斯方块: "title=俄罗斯方块 - 经典益智游戏 | text=150 | canvas=[game:300x600,?:80x80,?:80x80,?:80x80] | errors=0 | dialogs=1 <- confirm: 检测到未完成游戏，是否恢复？"
+PROBE 2048: "title=2048 · 数字合成 | text=132 | canvas=[] | errors=0 | dialogs=0"
 PROBE 扫雷: "title=扫雷游戏（无猜版）- Minesweeper | text=31 | canvas=[rm:39x23,es:39x23,paf:225x225] | errors=0 | dialogs=0"
-SELFTEST DONE: steps=8 fails=0
+PROBE 五子棋: "title=弈间 · 五子棋 | text=208 | canvas=[board:660x660] | errors=0 | dialogs=0"
+PROBE 21 点: "title=BLACKJACK · 21 点 | text=475 | canvas=[] | errors=0 | dialogs=0"
+SELFTEST DONE: steps=11 fails=0
 ```
 
-> 这组读数是 **32 位大厅**在本机（Windows 11 64 位 + x64 WebView2 Runtime 155）上跑出来的：
-> 32 位宿主 + 64 位运行时这个组合没问题；`--selftest` 的 3 步（`SET-OK` / `SHARED-OK` /
-> `CARDS=9 NAV=5 MODES=4`）也全过。`dialogs=1` 是俄罗斯方块加载期那个
-> 「检测到未完成游戏，是否恢复？」被探针 shim 接管记录，不影响判定。
-> （更早的受限沙箱里 WebView2 的命名管道被禁，`--probe-all` 会卡在控制器创建
-> `hr=0x80004004`、进程 exit code 3；那是沙箱边界，普通桌面不受影响。）
+> `PROBE-ALL 共 11 个页面` 是去重后的实际页面数：交火四页 + 其余七款网页游戏。
+> `games.json` 有 12 条，交火主页同时是 `home` 子页面，所以清单条目比页面多 1。
+> `dialogs=1` 是俄罗斯方块加载期那个「检测到未完成游戏，是否恢复？」被探针 shim 接管记录，
+> 不影响判定；2048 是纯 DOM 棋盘，`canvas=[]` 正常。
+> 完整安装 / 卸载 / zip 解压记录见 `文档\v1.0构建与验收.md`。
 
 `canvas` 尺寸是"真的开局了"的证据：扫雷的 `paf:225x225` = 9×25 的棋盘已经建好，
-交火的 `cv:962x635` = 战斗画布已经在跑。
+交火的 `cv:1203x794` = 战斗画布已经在跑。
 
 ## 整理记录
 
-- **v8（本次）**：安装包 **0.2**。
+- **v10（本次）**：安装包 **1.0** —— **12 款游戏，全部最新版本**。
+  - 新增《五子棋》《21 点》两款单文件网页游戏（`game\五子棋.html` / `game\21点.html`），
+    网页游戏从 6 款增至 8 款；`games.json` 共 12 条（8 网页 + 4 EXE）。
+  - 《交火》同步到 **v3.6.2**（移动端射击 HUD 重做 + 版本保鲜），README / AI_README / VERSION.txt 一并更新。
+  - 修好交火测试的取脚本逻辑：v3.6.2 的 `__VER_FRESH__` 成了页面第一段 `<script>`，
+    原测试把保鲜脚本当游戏主体；改为取带 `'use strict'` 的主体后 **25/25 通过**。
+    离线审计单独放行这段「只在 http(s) 下运行」的保鲜块，其余部分仍要求零网络 API。
+  - 大厅侧：`hall_check` **143/143**、`hall_page_test` **33/33**、`games_smoke_test` **12/12**。
+  - 产物：解压后 **324.4 MB / 154 文件**；安装器 **117.2 MB**、zip **159.8 MB**（2026-11-08 构建）。
+- **v9**：安装包 **0.3** —— 向下兼容到 **Windows 7 x86，完整离线可跑**。
+  - **修掉 Win7 加载期崩溃**：`WebView2LoaderStatic.lib` 静态导入 `EventSetInformation`
+    （Win8+ 的 `advapi32` 导出），Win7 上 exe 直接"找不到入口点"。改为动态加载
+    `WebView2Loader.dll`，新 exe 导入表只剩 `KERNEL32/USER32/GDI32/ole32/SHELL32/WebView2Loader.dll`。
+  - **内置 WebView2 109.0.1518.78 x86 固定版**（`runtime\webview2-109-x86\`，微软最后支持
+    Win7/8/8.1 的版本）：不写注册表、不联网、不需要管理员、自带 `vcruntime140/msvcp140`。
+  - **运行时自动选择**：Win7/8/8.1 先用包内 109；Win10/11 先用系统 WebView2、失败自动退 109；
+    `--runtime=system|bundled` 可强制。Win10+ 用 109 时自动加 `--no-sandbox`（109 的沙箱在新系统上
+    起不来，表现为环境/控制器都成功但页面永远不加载）。
+  - **安装器重写**：旧的 `install.ps1` 有 `#requires -Version 5.1`，Win7 默认 PS 2.0 直接失败；
+    v0.3 改用 NSIS 原生安装器（`HKCU`、当前用户、不需要管理员），卸载时可选保留 `_runtime`。
+  - **包体大幅缩小**：不再带 214 MB/187 MB 的 WebView2 安装器和 106 MB 的 360 极速浏览器；
+    109 运行时裁掉 81 个语言包（只留 en-US/zh-CN/zh-TW），安装器约 117 MB、zip 约 160 MB，解压后约 324 MB。
+  - **验证**（Win11 上强制走包内 109，等价于 Win7 的内核路径）：`--selftest` 3/3；
+    `--probe-all` 9 个页面全部 `errors=0`（交火四页 + 5 个小游戏）。
+  - 另：`计算器_高精` 的 x64/UCRT 版本换成 **mingw32 静态 x86**（只依赖 `KERNEL32/msvcrt`），
+    《交火》等本地程序本来就是 Win7 可用的 32 位。
+- **v8**：安装包 **0.2**。
   - 大厅图标改为安装目录下的 **`photo.ico`**：桌面/开始菜单快捷方式、卸载项 `DisplayIcon`
     都指向它；根目录新增 `photo.ico`，payload 从 96 个文件变成 97 个。
   - 新增可见卸载脚本 **`卸载游戏大厅.bat`**：安装根目录一份、安装包根目录一份，
     内部调用 `_installer\uninstall.ps1`（包根目录则调用本地 `uninstall.ps1`）。
   - 版本号 0.1 → 0.2；升级/修复保留 `_runtime`，卸载默认保留存档。
-  - 实测：`Z:\Root` 从 0.1 原地升级到 0.2；快捷方式 `IconLocation` = `Z:\Root\photo.ico,0`；
+  - 实测：`<安装目录>` 从 0.1 原地升级到 0.2；快捷方式 `IconLocation` = `<安装目录>\photo.ico,0`；
     `卸载游戏大厅.bat` 在安装目录和包目录都能找到卸载器。
 - **v7**：新增 **Windows 安装包 v0.1**（安装 / 升级 / 修复 / 卸载）。
   - 安装源仍是本目录；制作工程在 `安装制作\`（脚本 + WebView2 x64/x86 + 360cse），产物在 `发布\`。
@@ -354,7 +387,7 @@ SELFTEST DONE: steps=8 fails=0
 
 ## 常见问题：`游戏大厅.exe` 打不开，提示"智能应用控制已阻止"
 
-**症状**：双击后弹出「智能应用控制已阻止可能不安全的应用 / 我们已阻止 Z:\Root\游戏大厅.exe，因为无法验证其发布者」。
+**症状**：双击后弹出「智能应用控制已阻止可能不安全的应用 / 我们已阻止 <安装目录>\游戏大厅.exe，因为无法验证其发布者」。
 
 **原因**：Windows 11 的 **智能应用控制（SAC）** 在强制模式下只看两件事——有没有**可信 CA 的代码签名**、或有没有**微软云端信誉**。本大厅是**自己编译的、无签名**的程序，而且**每次重新编译都会产生一个新的文件哈希**，对 SAC 来说永远是"从没见过的陌生人"，所以必被拦。命令行里跑会看到
 `An Application Control policy has blocked this file` 或 `blocked by your organization's Device Guard policy` —— 同一个东西。
@@ -381,9 +414,9 @@ SELFTEST DONE: steps=8 fails=0
 ## 自检命令速查
 
 ```bat
-Z:\Root\游戏大厅.exe --selftest --vhost   :: 大厅自检(虚拟主机基址)
-Z:\Root\游戏大厅.exe --selftest --file    :: 大厅自检(file:// 基址)
-Z:\Root\游戏大厅.exe --probe-all          :: 逐个打开全部网页页面, 报错误数/canvas 尺寸/对话框
-Z:\Root\游戏大厅.exe --probe game/扫雷/扫雷游戏.html   :: 只测一个页面
-Z:\Root\游戏大厅.exe --export             :: 只生成 _runtime\hall.html, 不弹窗
+<安装目录>\游戏大厅.exe --selftest --vhost   :: 大厅自检(虚拟主机基址)
+<安装目录>\游戏大厅.exe --selftest --file    :: 大厅自检(file:// 基址)
+<安装目录>\游戏大厅.exe --probe-all          :: 逐个打开全部网页页面, 报错误数/canvas 尺寸/对话框
+<安装目录>\游戏大厅.exe --probe game/扫雷/扫雷游戏.html   :: 只测一个页面
+<安装目录>\游戏大厅.exe --export             :: 只生成 _runtime\hall.html, 不弹窗
 ```

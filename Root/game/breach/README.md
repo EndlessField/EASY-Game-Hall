@@ -4,7 +4,7 @@
 >
 > **纯前端 · 零依赖 · 零联网 · 断网可玩**：四个自包含单文件网页 + 一份本地 FontAwesome 字体。没有构建步骤、没有 `node_modules`、不打任何网络请求，双击 `index.html` 就能玩。
 
-当前版本 **v3.5.1**（手机战斗画面横屏 + 移动端 UI 重写；v0.1.0 之后版本号回到 3.x 序列）· 许可证 [MIT](LICENSE) · 25 个断言测试守门
+当前版本 **v3.6.2**（移动端射击 HUD 重做 + PC/触屏设备判定修复；v0.1.0 之后版本号回到 3.x 序列）· 许可证 [MIT](LICENSE) · 25 个断言测试守门
 
 **在线试玩** → <https://endlessfield.github.io/breach-door-cqb/>（GitHub Pages，纯静态、零后端）
 
@@ -63,7 +63,7 @@ https://endlessfield.github.io/breach-door-cqb/
 自动化参数：`install.bat /dir:"<目录>" [/yes]`，或环境变量 `CF_DIR` / `CF_YES=1`。构建发布包：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1              # 版本号自动取 VERSION.txt，产出 交火_v3.5.1.zip
+powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1              # 版本号自动取 VERSION.txt，产出 交火_v3.6.2.zip
 powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1 -NoWebView2  # 不并入 187MB 的 WebView2 离线安装器（约 5MB）
 ```
 
@@ -91,6 +91,8 @@ powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1 -NoWebView2  
 | `空格` | 暂停 |
 
 长街尸潮页另有两个专属动作：`B` 搭沙袋工事、`V`（或滚轮）旋转工事朝向 15°。
+
+**手机 / 平板**：左摇杆移动；右火力盘拖动瞄准、按住开火（点战场也可射击）；火力盘上方是换弹 / 互交 / 切枪 / 手雷 / 闪光 / 战术（长街为换弹 / 切枪 / 手雷 / 闪光 / 工事 / 转向）。战役与长街为横屏作战，竖屏会显示旋转提示并冻结战斗。
 
 ## 界面视觉系统
 
@@ -139,7 +141,7 @@ CHANGELOG.md                    版本变更
 ## 兼容性
 
 - 现代 Chromium / Firefox / Safari（桌面）。需要 Canvas 2D、WebAudio、`localStorage`、`crypto` 以上的基础能力。
-- 移动端能打开但**没有触屏操作方案** —— 这是键鼠游戏。
+- 手机/平板：`≤960px` 使用专用移动界面与触屏操作（左摇杆移动、点按/拖动瞄准开火）；战役 / 长街为横屏作战，竖屏会显示旋转提示并冻结战斗。
 - 安装包 `install.bat` 是 Windows 专用；网页形态跨平台。
 - 存档只在你自己的浏览器里（`localStorage`），换机器/清站点数据会丢，重要进度用页面里的「导出存档」留备份（支持口令加密导出）。
 
@@ -150,6 +152,7 @@ CHANGELOG.md                    版本变更
 | [AI_README.md](AI_README.md) | 开发文档：全部玩法机制、数值参数位置、UI 设计系统、localStorage 协议、测试清单、改代码的红线 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [docs/PUBLISH.md](docs/PUBLISH.md) | 从零把本仓库推上 GitHub 并开启 Pages / Release 的步骤 |
+| [docs/更新与安装流程.md](docs/更新与安装流程.md) | **每次更新的固定流程**：版本号、测试、打瘦包、备份 `W:\zip`、安装到 `Z:\Root\game\breach` 与 `G:\Fire`、发布 Git |
 | [.uiwork/UI_CONSTRAINTS.md](.uiwork/UI_CONSTRAINTS.md) | 测试对四个页面 DOM/CSS 的硬约束全量清单 |
 | [.uiwork/DOM_CONTRACT.md](.uiwork/DOM_CONTRACT.md) | JS 期望存在的 DOM 契约（id / 注入类名 / 覆盖层 / 图标清单） |
 

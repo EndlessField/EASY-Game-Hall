@@ -1,8 +1,8 @@
 // ============================================================================
 // 全部网页游戏冒烟测试(离屏运行, 不需要浏览器)
 // ----------------------------------------------------------------------------
-// 交火自带的 22 个测试只覆盖它自己; 贪吃蛇 / 太空射手 / 俄罗斯方块 / 扫雷
-// 这四个单文件小游戏本来一个测试都没有 —— 移动过目录、改过图标路径之后,
+// 交火自带的 22 个测试只覆盖它自己; 贪吃蛇 / 太空射手 / 俄罗斯方块 / 扫雷 / 2048
+// 这五个单文件小游戏本来一个测试都没有 —— 移动过目录、改过图标路径之后,
 // "双击能不能跑起来"完全没有回归保护, 这里补上:
 //   1. 按 HTML 里的**文档顺序**装载所有 <script>(含 <script src>)——顺序错了
 //      (比如内联脚本先于它依赖的库执行)会立刻暴露成 "xxx is not defined";
@@ -174,6 +174,21 @@ const EXPECT = {
       return '雷盘 g[h][m] 没建立 -> 页面看着正常但点不动';
     }
     return null;
+  },
+  // 2048: 棋盘必须真的建起来，而且 2+2 合并后分数要变 —— 只“不抛异常”不够
+  '2048': (sb) => {
+    const api = sb.__game2048;
+    if (!api) return '未暴露 __game2048 测试接口';
+    const st = api.state();
+    if (!st || !Array.isArray(st.values) || st.values.length !== 16) return '棋盘未建立';
+    if (st.values.filter(Boolean).length !== 2) return '开局方块数不是 2';
+    api.setBoard([2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0);
+    const ok = api.move('left');
+    const after = api.state();
+    if (!ok) return '2+2 的合法移动被拒绝';
+    if (!after.values.includes(4)) return '2+2 没有合并成 4';
+    if (after.score !== 4) return '合并得分不是 4 (实际 ' + after.score + ')';
+    return null;
   }
 };
 
@@ -227,7 +242,10 @@ function smoke(page) {
     }
   }
   for (const x of dynamicIds) ids.add(x);
-  const usedIds = [...new Set(idRefs.map(x => x[1]))];
+  // 有的页面把 $ 定义成 querySelector 包装，$('#id') / $('.class') 都是合法选择器；
+  // 这里只保留纯 id：去掉开头的 #，丢掉类选择器与组合选择器（含空格/>/+~/:/[）。
+  const usedIds = [...new Set(idRefs.map(x => { let s = String(x[1]).trim(); if (s[0] === '#') s = s.slice(1); return s; }))]
+    .filter(s => s && s[0] !== '.' && !/[\s>+~:\[\]]/.test(s));
   const missingIds = usedIds.filter(x => !ids.has(x));
   if (missingIds.length) problems.push('代码取用了页面里不存在的元素 id: ' + JSON.stringify(missingIds));
 

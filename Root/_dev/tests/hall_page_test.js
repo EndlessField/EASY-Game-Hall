@@ -157,7 +157,8 @@ ok((nav.innerHTML.match(/data-view=/g) || []).length === 5,
 
 const webN = HALL.games.filter(g => g.kind === 'web').length;
 const exeN = HALL.games.filter(g => g.kind === 'exe').length;
-ok(HALL.groups.length === 2 && webN === 5 && exeN === 4,
+// v1.0 起网页游戏为 8 款（交火四页合一 + 贪吃蛇/太空射手/俄罗斯方块/2048/扫雷/五子棋/21 点）
+ok(HALL.groups.length === 2 && webN === 8 && exeN === 4,
    '分组与数量: 网页 ' + webN + ' 款(四页合一后) + 本地程序 ' + exeN + ' 款');
 
 /* ---------------- 3. 侧栏分组 / 收藏 / 最近 ---------------- */

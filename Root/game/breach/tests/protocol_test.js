@@ -13,7 +13,7 @@ const vm = require('vm');
 const DIR = path.join(__dirname, '..');
 function readHtml(name) {
   const h = fs.readFileSync(path.join(DIR, name), 'utf8');
-  return { raw: h, script: h.match(/<script>([\s\S]*?)<\/script>/)[1] };
+  return { raw: h, script: h.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1] };
 }
 function makeCtx() {
   const t = {

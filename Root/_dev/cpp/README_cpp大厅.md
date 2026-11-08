@@ -20,7 +20,7 @@
 | 存档迁移 | 换 origin 会让旧 `file://` 存档读不到，所以首次启动做一次性迁移（读出 9 个键，含 3 档存档位 `…_slot / …_s / …_s2` → 写新 origin → 落标记文件 `_runtime\profile\hall_origin_migrated_v1`）；失败/8s 超时只跳过，绝不挡路 |
 | 外观 | 深色窗口背景 + `DefaultBackgroundColor`，无白闪；`AreBrowserAcceleratorKeysEnabled=FALSE`（`F5`/`Ctrl+R` 不会在战斗中刷新游戏） |
 | 优雅降级 | 无 Runtime 或 40s 起不来 → 弹明确错误框后退出（只保留 WebView2 版，不再降级到浏览器） |
-| 位数 | 默认编 **32 位(x86)**：32 位 Windows 原生跑、64 位 Windows 走 WOW64，一套产物覆盖两种系统；WebView2 加载器静态链入、`/MT` 静态 CRT，**不需要 `WebView2Loader.dll`**，也不依赖 VC++ 运行库（`build_game_hall.bat x64` 可编 64 位） |
+| 位数 | 默认编 **32 位(x86)**：32 位 Windows 原生跑、64 位 Windows 走 WOW64，一套产物覆盖两种系统；动态链接 `WebView2Loader.dll`（随包，必须与 exe 同目录）、`/MT` 静态 CRT，不依赖 VC++ 运行库；包内另带 `runtime\webview2-109-x86\` 供 Win7/8/8.1（`build_game_hall.bat x64` 可编 64 位） |
 | 自检 | `--selftest [--vhost\|--file]` 打印 origin / 位数（`arch=x86`）/ localStorage 同源情况 / 卡片模式数量，退出码 0/1；`--probe-all` 逐个打开**所有**网页游戏并报标题/正文长度/canvas 尺寸/JS 错误数（含 `modes` 子页面）；`--probe <相对路径>` 只测一个页面；`--export` 只生成 `_runtime\hall.html` 不弹窗 |
 | 探针模式 | 探针/自检时会注入 `window.__hallProbeMode`，shim 据此把 `alert/confirm/prompt` 换成"记录 + 默认回答"——否则一个加载期的 `confirm` 就会让探针永远等不到 `load`（俄罗斯方块的「检测到未完成游戏，是否恢复？」正是如此）。正常游玩完全不干预 |
 
@@ -33,10 +33,13 @@ Z:\Root\_dev\cpp\build_game_hall.bat x64    :: 想编 64 位时
 
 - 编译器：MSVC（`C:\Users\Admin\New\VC\Auxiliary\Build\vcvarsall.bat x86`；64 位版走 `vcvarsall.bat x64`），
   SDK 用 `_dev\cpp\wv2sdk\`（已解包）
-- 必须 `/utf-8`（源码含中文）、`/MT`（静态 CRT）；**静态链入 `WebView2LoaderStatic.lib`**（x86/x64 各一份），
+- 必须 `/utf-8`（源码含中文）、`/MT`（静态 CRT）；**动态链接 `WebView2Loader.dll.lib`**（构建后把
+  `WebView2Loader.dll` 复制到 exe 旁），并内嵌 `GameHall.manifest`（Win7~11 supportedOS + dpiAware），
   链接 `user32 shell32 ole32 gdi32 shlwapi version advapi32`
-- 产物只有 `Z:\Root\游戏大厅.exe`：**不需要** `WebView2Loader.dll`，也不依赖 VC++ 运行库；
+- 产物只有 `<安装目录>\游戏大厅.exe` + `WebView2Loader.dll`：不依赖 VC++ 运行库；
   32 位产物在 32 位系统原生跑、64 位系统走 WOW64 跑
+- **不要改回 `WebView2LoaderStatic.lib`**：它静态导入 `EventSetInformation`（Windows 8+ 才有的
+  `advapi32` 导出），Win7 上会在加载器阶段报"找不到入口点"
 - 流程：`build_game_hall.bat` 编译到 ASCII 名 `_build_hall.exe`，再由 `_dev\cpp\rename_hall.js`
   改成中文交付名（**读 PE 头核对位数**，默认期望 x86，不符直接构建失败），并调用 `--export` 刷新
   `Z:\Root\_runtime\hall.html`（宿主生成的运行时页面，供 `_dev\tests\` 审计与排查；

@@ -48,6 +48,7 @@
 #include <wrl/client.h>
 #include <wrl/event.h>
 #include <WebView2.h>
+#include <WebView2EnvironmentOptions.h>
 #include "HallPage.hpp"
 
 using Microsoft::WRL::Callback;
@@ -665,30 +666,122 @@ static void onProbeNavDone(bool ok);
 static void finishProbe();
 
 // ---------------- WebView2 ----------------
-static void initWebView(HWND hwnd) {
+// 运行时来源有两条路, 都不需要联网:
+//   1) 系统已装的 Evergreen 运行时 —— Win10/11 一般自带, 优先用(版本新);
+//   2) 包内自带的固定版 109 (runtime\webview2-109-x86\) —— Win7/8/8.1 唯一可用,
+//      也是 Win10/11 上系统运行时缺失时的兜底。固定版不写注册表、不要管理员,
+//      解压即用。
+// 选择顺序: Win7/8/8.1 先包内固定版; Win10+ 先系统运行时, 失败再退固定版。
+// 命令行 --runtime=system|bundled 可强制指定(自检/排查用)。
+static std::wstring g_runtimePref = L"auto";
+static std::vector<std::wstring> g_runtimeCands;
+static size_t g_runtimeIdx = 0;
+static std::wstring g_runtimeUsed;
+
+static bool fileExistsW(const std::wstring& p) {
+    DWORD a = GetFileAttributesW(p.c_str());
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+static std::wstring dirOf(const std::wstring& p) {
+    size_t s = p.find_last_of(L'\\');
+    return s == std::wstring::npos ? std::wstring() : p.substr(0, s + 1);
+}
+// 包内固定版运行时目录(含 msedgewebview2.exe), 没有则返回空串。
+static std::wstring bundledRuntimeDir() {
+    const wchar_t* rels[] = {
+        L"runtime\\webview2-109-x86\\msedgewebview2.exe",
+        L"runtime\\WebView2-109-x86\\msedgewebview2.exe",
+        L"runtime\\webview2\\msedgewebview2.exe",
+    };
+    for (const wchar_t* r : rels) {
+        std::wstring p = g_dir + r;
+        if (fileExistsW(p)) return dirOf(p);
+    }
+    return L"";
+}
+// 不用 GetVersionEx(没有清单时会撒谎); RtlGetVersion 拿到的是真实版本。
+static void osVersion(DWORD& major, DWORD& minor, DWORD& build) {
+    typedef LONG (WINAPI* RtlGetVersionFn)(OSVERSIONINFOW*);
+    OSVERSIONINFOW vi = {};
+    vi.dwOSVersionInfoSize = sizeof(vi);
+    HMODULE nt = GetModuleHandleW(L"ntdll.dll");
+    RtlGetVersionFn fn = nt ? (RtlGetVersionFn)GetProcAddress(nt, "RtlGetVersion") : NULL;
+    if (fn && fn(&vi) == 0) { major = vi.dwMajorVersion; minor = vi.dwMinorVersion; build = vi.dwBuildNumber; return; }
+    OSVERSIONINFOW ov = {}; ov.dwOSVersionInfoSize = sizeof(ov);
+    GetVersionExW(&ov);
+    major = ov.dwMajorVersion; minor = ov.dwMinorVersion; build = ov.dwBuildNumber;
+}
+static std::vector<std::wstring> runtimeCandidates() {
+    std::vector<std::wstring> c;
+    std::wstring bundled = bundledRuntimeDir();
+    if (g_runtimePref == L"system") { c.push_back(L""); return c; }
+    if (g_runtimePref == L"bundled") { if (!bundled.empty()) c.push_back(bundled); return c; }
+    DWORD maj = 0, min = 0, bld = 0;
+    osVersion(maj, min, bld);
+    if (!bundled.empty()) {
+        if (maj < 10) { c.push_back(bundled); c.push_back(L""); }   // Win7/8/8.1: 固定版优先
+        else          { c.push_back(L"");       c.push_back(bundled); }
+    } else {
+        c.push_back(L"");
+    }
+    return c;
+}
+
+static void startRuntime(HWND hwnd);
+static void runtimeFailed(HWND hwnd, HRESULT hr) {
+    if (g_runtimeIdx + 1 < g_runtimeCands.size()) {
+        if (g_selftest) printLine("PROBE 运行时失败 hr=" + hex32((unsigned)hr) + ", 换下一个\n");
+        g_runtimeIdx++;
+        startRuntime(hwnd);
+        return;
+    }
+    if (g_selftest) {
+        printLine("PROBE FAIL: WebView2 环境创建失败 hr=" + hex32((unsigned)hr) + "\n");
+        g_probeFail++;
+        finishProbe();
+        return;
+    }
+    std::wstring msg =
+        L"未检测到可用的 WebView2 运行时, 大厅无法启动。\n\n"
+        L"本程序是 32 位(x86), 32 位 / 64 位 Windows 都能运行。它需要以下任一份运行时:\n"
+        L"  1. 系统安装的 Microsoft Edge WebView2 Runtime(Win10/11 一般自带);\n"
+        L"  2. 压缩包内自带的固定版运行时 runtime\\webview2-109-x86\\。\n\n"
+        L"Windows 7 / 8 / 8.1 只能用 109 及更早的固定版, 本包已经自带, 不需要联网或管理员。\n\n"
+        L"如果第 2 条的文件缺失, 说明压缩包没解压完整, 或只复制了 exe —— 请整个文件夹一起解压。\n"
+        L"包内运行时路径:\n" + g_dir + L"runtime\\webview2-109-x86\\";
+    MessageBoxW(hwnd, msg.c_str(), L"游戏大厅", MB_ICONERROR | MB_OK);
+    g_exitCode = 2;
+    PostMessageW(hwnd, WM_CLOSE, 0, 0);
+}
+
+static void startRuntime(HWND hwnd) {
+    std::wstring folder = g_runtimeCands[g_runtimeIdx];
+    g_runtimeUsed = folder.empty() ? std::wstring(L"系统运行时") : folder;
+    if (g_selftest) {
+        printLine("PROBE 运行时[" + std::to_string(g_runtimeIdx + 1) + "/" +
+                  std::to_string(g_runtimeCands.size()) + "] " +
+                  (folder.empty() ? std::string("system") : toUtf8(folder)) + "\n");
+    }
     std::wstring profile = g_dir + L"_runtime\\profile";
-    CreateCoreWebView2EnvironmentWithOptions(nullptr, profile.c_str(), nullptr,
+    // 包内 109 固定版在 Windows 10/11 上跑不动沙箱(新系统改了内核行为, 渲染进程起不来,
+    // 表现为"环境/控制器都成功但页面永远不加载")。固定版只在 Win10+ 兜底时才会用到,
+    // 内容是本地可信文件, 这里给它关掉沙箱; Win7/8.1 是 109 的受支持组合, 保持默认沙箱。
+    Microsoft::WRL::ComPtr<CoreWebView2EnvironmentOptions> opts;
+    if (!folder.empty()) {
+        opts = Microsoft::WRL::Make<CoreWebView2EnvironmentOptions>();
+        if (opts) {
+            DWORD maj = 0, min = 0, bld = 0;
+            osVersion(maj, min, bld);
+            if (maj >= 10) opts->put_AdditionalBrowserArguments(L"--no-sandbox");
+            opts->put_TargetCompatibleBrowserVersion(L"109.0.1518.78");
+        }
+    }
+    HRESULT hrInit = CreateCoreWebView2EnvironmentWithOptions(
+        folder.empty() ? nullptr : folder.c_str(), profile.c_str(), opts.Get(),
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
             [hwnd](HRESULT hr, ICoreWebView2Environment* env) -> HRESULT {
-                if (FAILED(hr) || !env) {
-                    if (g_selftest) {
-                        printLine("PROBE FAIL: WebView2 环境创建失败 hr=" + hex32((unsigned)hr) + "\n");
-                        g_probeFail++;
-                        finishProbe();
-                        return S_OK;
-                    }
-                    MessageBoxW(hwnd,
-                        L"未检测到可用的 WebView2 Runtime, 大厅无法启动。\n\n"
-                        L"本大厅是 32 位程序(32 位 / 64 位 Windows 都能运行), 但需要系统里装有\n"
-                        L"「Microsoft Edge WebView2 Runtime」。Windows 10/11 一般已自带;\n"
-                        L"缺少时请安装 Evergreen 运行时: 32 位系统装 x86 版, 64 位系统装 x64 版。\n\n"
-                        L"Windows 7 / 8.1 只能用 109 及更早的固定版本运行时。",
-                        L"游戏大厅", MB_ICONERROR | MB_OK);
-                    g_exitCode = 2;
-                    PostMessageW(hwnd, WM_CLOSE, 0, 0);
-                    return S_OK;
-                }
-                if (g_selftest) printLine("PROBE 环境就绪\n");
+                if (FAILED(hr) || !env) { runtimeFailed(hwnd, hr); return S_OK; }
+                if (g_selftest) printLine("PROBE 环境就绪 (" + toUtf8(g_runtimeUsed) + ")\n");
                 env->CreateCoreWebView2Controller(hwnd,
                     Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>(
                         [hwnd](HRESULT hr2, ICoreWebView2Controller* ctl) -> HRESULT {
@@ -855,6 +948,24 @@ static void initWebView(HWND hwnd) {
                         }).Get());
                 return S_OK;
             }).Get());
+    if (FAILED(hrInit)) runtimeFailed(hwnd, hrInit);
+}
+
+// 入口: 生成候选运行时列表, 依次尝试(系统 -> 包内, 或反过来)
+static void initWebView(HWND hwnd) {
+    g_runtimeCands = runtimeCandidates();
+    g_runtimeIdx = 0;
+    if (g_runtimeCands.empty()) {          // 只可能发生在 --runtime=bundled 且包内运行时缺失
+        MessageBoxW(hwnd,
+            L"命令行指定了 --runtime=bundled, 但包内没有找到固定版运行时:\n\n"
+            L"  runtime\\webview2-109-x86\\msedgewebview2.exe\n\n"
+            L"请确认压缩包已完整解压(不是只复制了 exe)。",
+            L"游戏大厅", MB_ICONERROR | MB_OK);
+        g_exitCode = 2;
+        PostMessageW(hwnd, WM_CLOSE, 0, 0);
+        return;
+    }
+    startRuntime(hwnd);
 }
 
 // ---------------- 自检实现 ----------------
@@ -1005,9 +1116,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             KillTimer(hwnd, 2);
             MessageBoxW(hwnd,
                         L"WebView2 初始化超时, 大厅无法启动。\n\n"
-                        L"请确认系统已安装 Microsoft Edge WebView2 Runtime"
-                        L"(32 位系统装 x86 版)。\n"
-                        L"若已安装仍报此错, 可能是安全软件拦截了 msedgewebview2.exe。",
+                        L"程序先尝试了系统安装的 WebView2 Runtime, 再尝试了包内自带的\n"
+                        L"固定版运行时 runtime\\webview2-109-x86\\, 40 秒内都没有起来。\n\n"
+                        L"常见原因:\n"
+                        L"  · 压缩包没有完整解压, runtime 文件夹缺失或被安全软件隔离;\n"
+                        L"  · 安全软件拦截了 msedgewebview2.exe;\n"
+                        L"  · Windows 7 缺少 SHA-2 代码签名支持(KB4474419)。",
                         L"游戏大厅", MB_ICONERROR | MB_OK);
             g_exitCode = 4;
             PostMessageW(hwnd, WM_CLOSE, 0, 0);
@@ -1072,6 +1186,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
             else if (wcscmp(argv[i], L"--probe") == 0 && i + 1 < argc) { g_probeAll = true; g_probePath = argv[++i]; }
             else if (wcscmp(argv[i], L"--vhost") == 0) g_wantVHost = true;
             else if (wcscmp(argv[i], L"--file") == 0) g_wantVHost = false;
+            else if (wcsncmp(argv[i], L"--runtime=", 10) == 0) {
+                g_runtimePref = (argv[i] + 10);
+                if (g_runtimePref != L"system" && g_runtimePref != L"bundled") g_runtimePref = L"auto";
+            }
         }
         if (argv) LocalFree(argv);
     }

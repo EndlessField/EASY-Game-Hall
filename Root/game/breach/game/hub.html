@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>交火 · 整备大厅</title>
 <link rel="stylesheet" href="../fontawesome-free-7.3.1-web/css/all.min.css">
 <link rel="icon" href="../photo.ico" type="image/x-icon">
@@ -540,12 +543,13 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
    桌面仍保留完整的两栏作业图；本层只在窄屏接管排布、皮肤与分页。
    ============================================================================ */
 .mob-topbar,.mob-hub-hero,.mob-hub-go,.mob-nav{display:none;}
-@media (max-width:960px){
+@media (pointer:coarse) and (hover:none) and (max-width:1600px){
   *,*::before,*::after{box-sizing:border-box;}
   :root{--mob-r:18px;--mob-card:#0a1e2c;--mob-card-2:#0d2739;--mob-line:rgba(94,203,255,.16);--mob-line-2:rgba(232,238,240,.10);}
-  html{scroll-behavior:smooth;}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   body{
     font-size:14px;line-height:1.62;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
     padding-bottom:calc(142px + env(safe-area-inset-bottom));
     background-color:#050f18;
     background-image:
@@ -581,9 +585,9 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
   .mob-pill.gold{border-color:rgba(255,195,77,.28);}
   .mob-pill.gold i,.mob-pill.gold b{color:var(--yellow);}
   .mob-pill.gold b{font-family:var(--mono);font-variant-numeric:tabular-nums;}
-  .mob-iconbtn{width:38px;height:38px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-    border:1px solid var(--mob-line);border-radius:11px;background:rgba(10,30,44,.7);
-    color:var(--fg-2);font-size:13px;}
+  .mob-iconbtn{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+    border:1px solid var(--mob-line);border-radius:12px;background:rgba(10,30,44,.7);
+    color:var(--fg-2);font-size:14px;-webkit-tap-highlight-color:transparent;}
   .mob-iconbtn:active{transform:scale(.94);background:var(--surface-3);}
 
   main{padding:12px 14px 10px;max-width:none;}
@@ -758,9 +762,10 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
   }
   .mob-nav-i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:48px;border:0;border-radius:12px;background:transparent;color:var(--fg-subtle);
-    font-family:inherit;font-size:9.5px;font-weight:600;cursor:pointer;
+    font-family:inherit;font-size:10.5px;font-weight:600;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
     transition:background .15s var(--ease),color .15s var(--ease),transform .12s var(--ease);}
-  .mob-nav-i i{font-size:16px;}
+  .mob-nav-i i{font-size:17px;}
   .mob-nav-i.is-on{color:var(--accent);background:rgba(94,203,255,.10);}
   .mob-nav-i:active{transform:scale(.94);}
 
@@ -787,6 +792,15 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
   .diffRow{grid-template-columns:repeat(5,1fr);}
   .layout{max-width:720px;margin:0 auto;}
 }
+/* 平板触控: 内容收窄居中 + 底部「开始行动」跟着收, 免得 13.2" 上每行只有两个巨大卡片 */
+@media (pointer:coarse) and (hover:none) and (min-width:700px) and (max-width:1600px){
+  main{max-width:920px;margin-left:auto;margin-right:auto;}
+  .weaponRow{grid-template-columns:repeat(3,1fr);}
+  .mob-hub-hero{padding:20px 20px 17px;}
+  .mob-hub-hero h2{font-size:36px;}
+  .mob-hub-go{left:max(14px, calc(50% - 446px));right:max(14px, calc(50% - 446px));}
+  .mob-nav{padding-left:max(10px, calc(50vw - 460px));padding-right:max(10px, calc(50vw - 460px));}
+}
 @media (max-width:960px) and (orientation:landscape) and (max-height:520px){
   .mob-hub-hero{display:none;}
   main{padding-top:8px;}
@@ -799,7 +813,55 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
   .layout{max-width:none;}
 }
 </style>
-</head>
+<script>
+/* __VER_FRESH__ · 版本保鲜 ---------------------------------------------------
+   GitHub Pages 的 HTML 约 10 分钟缓存, 新版本发布后老访客可能还拿到旧页。
+   这里用带时间戳的请求取 version.json(绕开 CDN 缓存), 线上版本与本页/地址不一致时
+   重定向到带新版号的 ?v= 地址; 只在 http(s) 下运行, file:// 与离线包完全不受影响。
+   注意: 页面里不要再写第二套"强制 ?v=" 的脚本 —— 两套版本号不同会互相踢成死循环。
+   ------------------------------------------------------------------------- */
+(function () {
+  try {
+    var PAGE = 'v3.6.2';
+    var HK = 'cf_ver_hops';
+    var norm = function (s) { return String(s || '').replace(/^v/, ''); };
+    var loc = window.location;
+    if (loc.protocol !== 'http:' && loc.protocol !== 'https:') return;
+    var cur = new URL(loc.href).searchParams.get('v');
+    var clearHops = function () { try { sessionStorage.removeItem(HK); } catch (e) { } };
+    if (norm(cur) === norm(PAGE)) { clearHops(); return; }
+    var hops = 0, last = 0;
+    try {
+      var rec = JSON.parse(sessionStorage.getItem(HK) || 'null');
+      if (rec && typeof rec.n === 'number') { hops = rec.n; last = rec.t || 0; }
+    } catch (e) { }
+    // 旧缓存互踢兜底: 连续跳 3 次就停 10 分钟(等 CDN 缓存过期), 期间正常显示, 不再来回跳
+    if (hops >= 3 && Date.now() - last < 600000) return;
+    if (hops >= 3) hops = 0;
+    var settled = false;
+    var stop = function () { settled = true; clearHops(); };
+    var go = function (ver) {
+      if (settled) return;
+      if (!ver || !/^v\d+\.\d+\.\d+$/.test(ver)) return;
+      if (cur && norm(cur) === norm(ver)) { stop(); return; }       // 地址已是线上版
+      if (!cur && norm(ver) === norm(PAGE)) { stop(); return; }     // 本页就是线上版
+      settled = true;
+      try { sessionStorage.setItem(HK, JSON.stringify({ n: hops + 1, t: Date.now() })); } catch (e) { }
+      var u = new URL(loc.href);
+      u.searchParams.set('v', norm(ver));
+      loc.replace(u.toString());
+    };
+    var x = new XMLHttpRequest();
+    x.open('GET', '../version.json?t=' + Date.now(), true);
+    x.onload = function () {
+      try { go((JSON.parse(x.responseText) || {}).version); } catch (e) { }
+    };
+    x.onerror = x.onabort = function () { settled = true; };
+    x.send();
+    setTimeout(function () { settled = true; }, 4000);   // 网络慢就不拦, 正常显示
+  } catch (e) { }
+})();
+</script></head>
 <body>
 <noscript><p style="margin:16px;font-size:14px;">整备大厅需要启用 JavaScript 才能运行（纯本地，无需联网）。</p></noscript>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -840,7 +902,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
     <div class="tb">
       <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-10</span></div>
       <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v">1:100</span></div>
-      <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.5.1</span></div>
+      <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.2</span></div>
       <div class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v">02/04</span></div>
     </div>
   </div>
@@ -1141,6 +1203,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
 
 <script>
 'use strict';
+// 版本保鲜统一由 <head> 的 __VER_FRESH__ 负责, 此处不再重复重定向。
 /* ============================================================================
    交火 · 整备大厅(单文件, 纯本地运行, 零网络依赖)
    ----------------------------------------------------------------------------

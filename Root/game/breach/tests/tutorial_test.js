@@ -5,7 +5,7 @@ const path = require('path');
 const DIR = path.join(__dirname, '..');   // 项目根目录(本文件位于 tests/ 子目录)
 function readHtml(name) {
   const h = fs.readFileSync(path.join(DIR, name), 'utf8');
-  return h.match(/<script>([\s\S]*?)<\/script>/)[1];
+  return h.match(/<script>\s*('use strict';[\s\S]*?)<\/script>/)[1];
 }
 function makeCtx() {
   const t = {

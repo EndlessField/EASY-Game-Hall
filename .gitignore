@@ -4,7 +4,7 @@ Root/交火存档_*.json
 *.log
 
 # 大体积离线组件 / 发布物
-安装制作/redist/*.exe
+安装制作/redist/
 发布/
 归档/
 *.zip
