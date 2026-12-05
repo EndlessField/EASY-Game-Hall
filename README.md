@@ -2,17 +2,14 @@
 
 **Windows 本地单机游戏大厅**：一个 32 位 WebView2 宿主窗口，卡片式游戏库；所有游戏离线可玩、零网络依赖。
 
-当前版本：**v1.1**（2026-12-01）· **15 款游戏**（11 款网页 + 4 款本地程序）
+当前版本：**v1.2**（2026-12-05）· **12 款游戏**（8 款网页 + 4 款本地程序）
 
 ## 游戏
 
 | 游戏 | 类型 | 说明 |
 |---|---|---|
 | 交火 | 网页 · 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档（v3.6.3） |
-| 国际象棋 | 网页 · 棋类 | 弈境 · Gambit：四档 AI、完整棋规、悔棋、提示箭头、本地双人、PGN 复制 |
-| 中国象棋 | 网页 · 棋类 | 弈境 · 中国象棋：四档 AI、完整行棋规则、悔棋、提示、本地双人 |
-| 围棋 | 网页 · 棋类 | 一枰 · 手谈一局：9/13/19 路、三档 AI、数子与贴目、本地双人 |
-| 五子棋 | 网页 | 15×15，三档 AI（入门 / 进阶 / 棋待诏），同屏双人，离线单文件 |
+| 弈静 | 网页 · 四棋一室 | 国际象棋 / 中国象棋 / 围棋 / 五子棋合并为一个安静棋室，四档/三档本地 AI、完整规则、本地双人 |
 | 21 点 | 网页 | AI 或同屏双人，三张牌桌，下注 / 要牌 / 停牌 / 加倍 / 分牌 |
 | 贪吃蛇 | 网页 | 多主题皮肤、本地最高分、触屏与键盘双操作 |
 | 太空射手 | 网页 | 竖版弹幕射击，三档难度，Boss 战与僚机合成 |
@@ -27,8 +24,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| `EASY-Game-Hall_v1.1_Setup.exe` | 安装版（约 117 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
-| `EASY-Game-Hall_v1.1_Portable.zip` | 绿色版（约 160 MB）。解压到任意目录，双击 `游戏大厅.exe` |
+| `EASY-Game-Hall_v1.2_Setup.exe` | 安装版（约 117 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
+| `EASY-Game-Hall_v1.2_Portable.zip` | 绿色版（约 160 MB）。解压到任意目录，双击 `游戏大厅.exe` |
 | `SHA256SUMS.txt` | 上面两个文件的 SHA256 |
 
 系统要求：
@@ -44,8 +41,8 @@ EASY-Game-Hall/
 ├── Root/                    游戏大厅运行目录（安装源 / 绿色版内容）
 │   ├── 游戏大厅.exe          32 位 x86 WebView2 宿主
 │   ├── WebView2Loader.dll
-│   ├── games.json           15 款游戏清单
-│   ├── game/                所有游戏
+│   ├── games.json           12 款游戏清单
+│   ├── game/                所有游戏（含 弈静.html）
 │   ├── _dev/                大厅 C++ 源码与 Node 测试
 │   └── _runtime/            运行时生成（存档，不提交）
 ├── 安装制作/                 NSIS 安装器与一键构建脚本
@@ -61,10 +58,10 @@ EASY-Game-Hall/
 
 ```bat
 Root\_dev\cpp\build_game_hall.bat
-powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.1
+powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.2
 ```
 
-产物在 `发布\`：完整包目录、`游戏大厅_v1.1_完整包.zip`、`游戏大厅_v1.1_安装程序.exe`、`SHA256SUMS.txt`。
+产物在 `发布\`：完整包目录、`游戏大厅_v1.2_完整包.zip`、`游戏大厅_v1.2_安装程序.exe`、`SHA256SUMS.txt`。
 
 ## 测试
 
@@ -72,14 +69,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_pack
 cd Root\_dev\tests
 node hall_check.js         :: 清单 / 页面 / 本地依赖 / 图标
 node hall_page_test.js     :: 大厅页卡片、搜索、过滤、宿主消息
-node games_smoke_test.js   :: 15 个网页页面在 DOM 桩里各跑 90 帧
+node games_smoke_test.js   :: 12 个网页页面在 DOM 桩里各跑 90 帧
 
 cd Root\game\breach
 node tests\run_all.js      :: 交火 25 个测试
 ```
 
-v1.1 实测：`hall_check` 170/170、`hall_page_test` 33/33、`games_smoke_test` 15/15、交火 25/25；
-真实宿主导出 `games=15 available=15`，国际象棋 / 中国象棋 / 围棋单页探针均 `errors=0`。
+v1.2 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 12/12、交火 25/25；
+真实宿主导出 `games=12 available=12`，《弈静》单页探针 `errors=0`。
 
 ## 许可
 

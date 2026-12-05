@@ -1,5 +1,5 @@
 ﻿; 游戏大厅 · Win7 x86 完整离线包 安装器（NSIS 3.10 / Unicode / 简体中文）
-; 生成物：发布\游戏大厅_v1.1_安装程序.exe
+; 生成物：发布\游戏大厅_v1.2_安装程序.exe
 ; 安装到 %LOCALAPPDATA%\Programs\游戏大厅（当前用户，不需要管理员）
 ; 包内已带 WebView2 109 固定版运行时，Win7 SP1 / 8 / 8.1 不联网也能跑。
 
@@ -11,7 +11,7 @@ Unicode true
 
 !define APPNAME   "游戏大厅"
 !ifndef VERSION
-  !define VERSION "1.1"
+  !define VERSION "1.2"
 !endif
 !define PUBLISHER "EndlessField"
 !define REGROOT   "Software\EndlessField\GameHall"
