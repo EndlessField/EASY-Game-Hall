@@ -506,7 +506,7 @@ button{font-family:inherit;}
    瞄准开火，波间工事与转向放进拇指动作区；HUD 只留波次、生命、弹药与指挥点。
    ============================================================================ */
 #mobControls,#mobPause,.mob-hp,.mob-mission,.mob-brief-btn,.mob-only-note,#mobRotate{display:none;}
-@media (pointer:coarse) and (hover:none) and (max-width:1600px){
+@media (pointer:coarse) and (hover:none) and (max-width:1600px), (max-width:639px){
   *,*::before,*::after{box-sizing:border-box;}
   :root{
     --mob-stick:clamp(112px, 30vmin, 168px);
@@ -783,7 +783,7 @@ button{font-family:inherit;}
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.2';
+    var PAGE = 'v3.6.3';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -898,7 +898,7 @@ button{font-family:inherit;}
       <span class="tb">
         <span class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">ST-01</span></span>
         <span class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v">1:500</span></span>
-        <span class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.2</span></span>
+        <span class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></span>
         <span class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v">04/04</span></span>
       </span>
     </div>
@@ -5019,16 +5019,21 @@ let MOB_UI_Q = null;
 function mobileUI() {
   if (MOB_UI_Q === null) {
     try {
-      MOB_UI_Q = (typeof window !== 'undefined' && window.matchMedia)
-        ? window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 1600px)') : false;
-    } catch (e) { MOB_UI_Q = false; }
+      // 华为浏览器等会把手机报成 pointer:fine / hover:hover（尤其开了“强制缩放网页”），
+      // 只认 coarse 会让 390px 手机走桌面布局。这里改成「粗指针 或 窄屏」且确有触控：
+      // 窄屏 + 触控 = 手机；带鼠标的窄桌面窗口没有触控，不会误绑触屏 HUD。
+      const coarse = window.matchMedia
+        ? window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 1600px)').matches : false;
+      const narrow = window.matchMedia ? window.matchMedia('(max-width: 639px)').matches : false;
+      const touch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+      MOB_UI_Q = { matches: (coarse || narrow) && touch };
+    } catch (e) { MOB_UI_Q = { matches: false }; }
   }
   return !!(MOB_UI_Q && MOB_UI_Q.matches);
 }
 function mobMarkTouch() {
   try {
-    // 只给“触屏且没有 hover（手机/平板）”加标记；
-    // 带鼠标/触控板的触屏 PC 会命中 hover:hover，不能算移动端。
+    // 粗指针手机 / 窄屏且带触控的手机都算；带鼠标的触屏 PC 宽度通常 >639，不会命中。
     if (mobileUI() && document.body && document.body.classList) document.body.classList.add('has-touch');
   } catch (e) { }
 }

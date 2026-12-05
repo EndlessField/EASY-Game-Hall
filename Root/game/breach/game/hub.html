@@ -543,7 +543,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
    桌面仍保留完整的两栏作业图；本层只在窄屏接管排布、皮肤与分页。
    ============================================================================ */
 .mob-topbar,.mob-hub-hero,.mob-hub-go,.mob-nav{display:none;}
-@media (pointer:coarse) and (hover:none) and (max-width:1600px){
+@media (pointer:coarse) and (hover:none) and (max-width:1600px), (max-width:639px){
   *,*::before,*::after{box-sizing:border-box;}
   :root{--mob-r:18px;--mob-card:#0a1e2c;--mob-card-2:#0d2739;--mob-line:rgba(94,203,255,.16);--mob-line-2:rgba(232,238,240,.10);}
   html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
@@ -822,7 +822,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.2';
+    var PAGE = 'v3.6.3';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -902,7 +902,7 @@ main{max-width:1400px;margin:0 auto;padding:20px 20px 44px;}
     <div class="tb">
       <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-10</span></div>
       <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v">1:100</span></div>
-      <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.2</span></div>
+      <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></div>
       <div class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v">02/04</span></div>
     </div>
   </div>

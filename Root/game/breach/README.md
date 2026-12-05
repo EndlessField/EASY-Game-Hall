@@ -4,7 +4,7 @@
 >
 > **纯前端 · 零依赖 · 零联网 · 断网可玩**：四个自包含单文件网页 + 一份本地 FontAwesome 字体。没有构建步骤、没有 `node_modules`、不打任何网络请求，双击 `index.html` 就能玩。
 
-当前版本 **v3.6.2**（移动端射击 HUD 重做 + PC/触屏设备判定修复；v0.1.0 之后版本号回到 3.x 序列）· 许可证 [MIT](LICENSE) · 25 个断言测试守门
+当前版本 **v3.6.3**（移动端射击 HUD 重做 + PC/触屏设备判定修复；v0.1.0 之后版本号回到 3.x 序列）· 许可证 [MIT](LICENSE) · 25 个断言测试守门
 
 **在线试玩** → <https://endlessfield.github.io/breach-door-cqb/>（GitHub Pages，纯静态、零后端）
 
@@ -63,7 +63,7 @@ https://endlessfield.github.io/breach-door-cqb/
 自动化参数：`install.bat /dir:"<目录>" [/yes]`，或环境变量 `CF_DIR` / `CF_YES=1`。构建发布包：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1              # 版本号自动取 VERSION.txt，产出 交火_v3.6.2.zip
+powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1              # 版本号自动取 VERSION.txt，产出 交火_v3.6.3.zip
 powershell -ExecutionPolicy Bypass -File .uiwork\build-package.ps1 -NoWebView2  # 不并入 187MB 的 WebView2 离线安装器（约 5MB）
 ```
 

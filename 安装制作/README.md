@@ -1,4 +1,4 @@
-# 安装制作 · 游戏大厅 v1.0（Win7 x86 完整离线包）
+# 安装制作 · 游戏大厅 v1.1（Win7 x86 完整离线包）
 
 这里只放**打包工程**，不参与游戏运行。
 
@@ -17,16 +17,16 @@
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1
-# 可选: -Version 1.0  -SkipInstaller  -SkipZip
+# 可选: -Version 1.1  -SkipInstaller  -SkipZip
 ```
 
 产物（`发布\`）：
 
 | 文件 | 说明 |
 |---|---|
-| `游戏大厅_v1.0_完整包\` | 绿色版目录（= 安装器 payload） |
-| `游戏大厅_v1.0_完整包.zip` | 绿色版压缩包 |
-| `游戏大厅_v1.0_安装程序.exe` | NSIS 安装器 |
+| `游戏大厅_v1.1_完整包\` | 绿色版目录（= 安装器 payload） |
+| `游戏大厅_v1.1_完整包.zip` | 绿色版压缩包 |
+| `游戏大厅_v1.1_安装程序.exe` | NSIS 安装器 |
 | `SHA256SUMS.txt` | 上两个产物的 SHA256 |
 
 ## payload 是什么
@@ -34,7 +34,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_pack
 从 `Root\` 取运行所需，从 `redist\wv2-109\extracted` 取运行时：
 
 - `游戏大厅.exe`、`WebView2Loader.dll`、`games.json`、`photo.ico`、`README.md`
-- `game\`（12 款：交火 v3.6.2、五子棋、21 点、贪吃蛇、太空射手、俄罗斯方块、2048、扫雷、4 个 EXE；
+- `game\`（15 款：交火 v3.6.3、五子棋、国际象棋、中国象棋、围棋、21 点、贪吃蛇、太空射手、俄罗斯方块、2048、扫雷、4 个 EXE；
   排除 `tests\`、`install.bat`、`打包说明.txt`）
 - `runtime\webview2-109-x86\`（语言包只留 en-US / zh-CN / zh-TW）
 - `VERSION.txt`、`version.json`、`使用说明.txt`（脚本生成）
@@ -47,7 +47,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_pack
 - 默认目录 `%LOCALAPPDATA%\Programs\游戏大厅`；检测到已安装会提示覆盖升级。
 - 建桌面快捷方式、开始菜单（游戏 + 卸载）、控制面板卸载项；`EstimatedSize` 自动算。
 - 卸载时询问是否保留 `_runtime`（存档）。
-- 静默安装：`游戏大厅_v1.0_安装程序.exe /S /D=D:\Games\游戏大厅`（`/D` 必须最后）。
+- 静默安装：`游戏大厅_v1.1_安装程序.exe /S /D=D:\Games\游戏大厅`（`/D` 必须最后）。
 
 ## 踩过的坑
 

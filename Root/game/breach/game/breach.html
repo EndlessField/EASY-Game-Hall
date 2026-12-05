@@ -485,7 +485,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
    所有桌面 id / JS 生成类名 / 覆盖层结构保持不变，窄屏只换排布与输入层。
    ============================================================================ */
 #mobControls,#mobPause,#mobMapBtn,.mob-hp,.mob-mission,.mob-brief-btn,.mob-only-note,#mobSquad,#mobRotate,#hudEdit,#btnHudEdit{display:none;}
-@media (pointer:coarse) and (hover:none) and (max-width:1600px){
+@media (pointer:coarse) and (hover:none) and (max-width:1600px), (max-width:639px){
   *,*::before,*::after{box-sizing:border-box;}
   :root{
     --mob-stick:clamp(112px, 30vmin, 168px);
@@ -914,7 +914,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.2';
+    var PAGE = 'v3.6.3';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -7198,7 +7198,7 @@ function updateTitleBlocks() {
     else if (kind === 'sheet') v = '档案 ' + activeSlot();
     // 版次栏 = 当前构建版本号。它的实用价值: 图签栏在开局/暂停/结算三张图上都在,
     // 所以"改了文件但浏览器还跑着旧标签页"这种情况一眼就能看出来(看版次是不是最新)。
-    else if (kind === 'rev') v = 'v3.6.2';
+    else if (kind === 'rev') v = 'v3.6.3';
     else continue;
     if (n.textContent !== v) n.textContent = v;
   }
@@ -7431,16 +7431,21 @@ let MOB_UI_Q = null;
 function mobileUI() {
   if (MOB_UI_Q === null) {
     try {
-      MOB_UI_Q = (typeof window !== 'undefined' && window.matchMedia)
-        ? window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 1600px)') : false;
-    } catch (e) { MOB_UI_Q = false; }
+      // 华为浏览器等会把手机报成 pointer:fine / hover:hover（尤其开了“强制缩放网页”），
+      // 只认 coarse 会让 390px 手机走桌面布局。这里改成「粗指针 或 窄屏」且确有触控：
+      // 窄屏 + 触控 = 手机；带鼠标的窄桌面窗口没有触控，不会误绑触屏 HUD。
+      const coarse = window.matchMedia
+        ? window.matchMedia('(pointer: coarse) and (hover: none) and (max-width: 1600px)').matches : false;
+      const narrow = window.matchMedia ? window.matchMedia('(max-width: 639px)').matches : false;
+      const touch = (navigator.maxTouchPoints || 0) > 0 || ('ontouchstart' in window);
+      MOB_UI_Q = { matches: (coarse || narrow) && touch };
+    } catch (e) { MOB_UI_Q = { matches: false }; }
   }
   return !!(MOB_UI_Q && MOB_UI_Q.matches);
 }
 function mobMarkTouch() {
   try {
-    // 只给“触屏且没有 hover（手机/平板）”加标记；
-    // 带鼠标/触控板的触屏 PC 会命中 hover:hover，不能算移动端。
+    // 粗指针手机 / 窄屏且带触控的手机都算；带鼠标的触屏 PC 宽度通常 >639，不会命中。
     if (mobileUI() && document.body && document.body.classList) document.body.classList.add('has-touch');
   } catch (e) { }
 }
