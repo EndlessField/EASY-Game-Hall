@@ -914,7 +914,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.3';
+    var PAGE = 'v3.6.4';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -1092,6 +1092,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
         <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v" data-tb="scale">0:5</span></div>
         <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v" data-tb="rev">A</span></div>
         <div class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v" data-tb="sheet">档案 1</span></div>
+        <div class="tb-i"><span class="tb-k">ACCT 账户</span><span class="tb-v" data-tb="acct">—</span></div>
       </div>
     </div>
     <div class="mob-mission">
@@ -1146,6 +1147,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
         <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v" data-tb="scale">0:0</span></div>
         <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v" data-tb="rev">A</span></div>
         <div class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v" data-tb="sheet">档案 1</span></div>
+        <div class="tb-i"><span class="tb-k">ACCT 账户</span><span class="tb-v" data-tb="acct">—</span></div>
       </div>
     </div>
     <div id="endStars" class="starLine"></div>
@@ -1177,6 +1179,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
         <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v" data-tb="dwg">BR-SET</span></div>
         <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v" data-tb="scale">0:0</span></div>
         <div class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v" data-tb="sheet">档案 1</span></div>
+        <div class="tb-i"><span class="tb-k">ACCT 账户</span><span class="tb-v" id="tbAcct" data-tb="acct">—</span></div>
       </div>
     </div>
     <div class="setRow"><span>音量</span><input type="range" id="volRange" min="0" max="100" value="100"></div>
@@ -7185,22 +7188,37 @@ function syncAutoDoorBtn() {
 // 图签栏接真数据: 图号 = 地图代号, 比例 = 本局击杀比(玩家击杀 : 蓝方总数), 张次 = 当前存档槽。
 // 四张覆盖层共用 [data-tb] 标记, 一个函数刷全部(避免每处手写); 无布局环境(测试桩没有
 // querySelectorAll)直接跳过 —— 这段纯展示, 不参与任何判定。
+// 图签栏里的"账户"格: 开局 / 暂停 / 结算三张图都能看到当前是谁的档案在跑。
+// 没有账户(旧模式/游客)时分别显示 — / 游客, 不伪造名字。
+function acctNameNow() {
+  const sn = sessGet();
+  if (!sn) return '—';
+  if (sn.guest) return '游客';
+  return sn.user;
+}
 function updateTitleBlocks() {
-  if (typeof document.querySelectorAll !== 'function') return;
   const kills = player ? (player.kills | 0) : 0;
   const total = blueTotal || (DIFF[difficulty] ? DIFF[difficulty].bots : 0);
-  const nodes = document.querySelectorAll('[data-tb]');
-  for (const n of nodes) {
+  const paint = function (n) {
     const kind = n.getAttribute ? n.getAttribute('data-tb') : '';
     let v = '';
     if (kind === 'dwg') v = 'BR-' + String(mapId).toUpperCase();
     else if (kind === 'scale') v = kills + ':' + total;
     else if (kind === 'sheet') v = '档案 ' + activeSlot();
+    else if (kind === 'acct') v = acctNameNow();
     // 版次栏 = 当前构建版本号。它的实用价值: 图签栏在开局/暂停/结算三张图上都在,
     // 所以"改了文件但浏览器还跑着旧标签页"这种情况一眼就能看出来(看版次是不是最新)。
-    else if (kind === 'rev') v = 'v3.6.3';
-    else continue;
+    else if (kind === 'rev') v = 'v3.6.4';
+    else return;
     if (n.textContent !== v) n.textContent = v;
+  };
+  if (typeof document.querySelectorAll === 'function') {
+    const nodes = document.querySelectorAll('[data-tb]');
+    for (const n of nodes) paint(n);
+  } else {
+    // 无布局环境(测试/精简 DOM): 只刷暂停面板那一格, 保证账户名仍可见
+    const n = document.getElementById('tbAcct');
+    if (n) { const v = acctNameNow(); if (n.textContent !== v) n.textContent = v; }
   }
 }
 // 载入曝光(F4): 重放一遍 CSS 动画 —— 先摘掉 class 再强制回流, 否则连续两局第二次不会重播。

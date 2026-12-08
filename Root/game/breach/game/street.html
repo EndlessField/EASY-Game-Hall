@@ -783,7 +783,7 @@ button{font-family:inherit;}
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.3';
+    var PAGE = 'v3.6.4';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -898,8 +898,9 @@ button{font-family:inherit;}
       <span class="tb">
         <span class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">ST-01</span></span>
         <span class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v">1:500</span></span>
-        <span class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></span>
+        <span class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.4</span></span>
         <span class="tb-i"><span class="tb-k">SHEET 张次</span><span class="tb-v">04/04</span></span>
+        <span class="tb-i"><span class="tb-k">ACCT 账户</span><span class="tb-v" id="tbAcct">—</span></span>
       </span>
     </div>
     <h1><i class="fas fa-skull danger-ico"></i>丧尸围城 · 长街尸潮</h1>
@@ -5348,11 +5349,21 @@ function acctShowLockIfNeeded(home) {
     return true;
   } catch (e) { return false; }
 }
+// 图签栏的"账户"格: 长街页也能一眼看到是谁的档案在跑(开局界面 / 结算面板都用这一格)
+function paintAcctTB() {
+  try {
+    const n = document.getElementById('tbAcct');
+    if (!n) return;
+    const sn = sessGet();
+    n.textContent = sn ? (sn.guest ? '游客' : sn.user) : '—';
+  } catch (e) { }
+}
 function acctBootGame() {
   loadSet();       // A2: 读取主设置(breach_game_set, 只读) → 音量/震动/FPS 立即生效
   bindSetUI();
   applyVol();
   applyLoadout();
+  paintAcctTB();
   resize();
   requestAnimationFrame(loop);
 }

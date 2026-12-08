@@ -201,10 +201,12 @@ console.log('--- ⑦ 游戏页拦截 ---');
   ok(breach2.window.__game.acctLocked() === false, '⑦ 同一会话下不再锁');
   ok(breach2._raf() !== null, '⑦ 解锁后战役页正常启动主循环');
   ok(!breach2._els['acctLockOverlay'] || !breach2._els['acctLockOverlay'].classList.contains('hidden') === false, '⑦ 不再出现拦截层');
+  ok(String(breach2._els['tbAcct'].textContent) === '守门员', '⑦ 战役页图签显示当前账户 (' + breach2._els['tbAcct'].textContent + ')');
   const street = load('game/street.html', s2, mkStore());
   ok(street.window.__game.acctLocked() === true && street._raf() === null, '⑦ 长街页同样被拦住(未启动)');
   const street2 = load('game/street.html', s2, ss3);
   ok(street2.window.__game.acctLocked() === false && street2._raf() !== null, '⑦ 解锁后长街页正常启动');
+  ok(String(street2._els['tbAcct'].textContent) === '守门员', '⑦ 长街页图签显示当前账户 (' + street2._els['tbAcct'].textContent + ')');
 }
 
 // ---------- ⑧ 改口令 / 删除账户 ----------
@@ -284,6 +286,43 @@ console.log('--- ⑩ 会话与旧协议 ---');
   ok(GH.acctLocked() === true && GH.vaultWrite('breach_game_save', '{"points":1}') === false, '⑩ 退出登录后拒绝写入进度');
   const enc = GH.encryptBackup(back, 'pw-export');
   ok(!!enc && enc.enc === GH.encFormat && GH.decryptBackup(enc, 'pw-export').ok === true, '⑩ v3.1 加密导出仍然可用');
+}
+
+// ---------- ⑪ 多用户面板: 头像墙 / 主页账户条 / 游戏内账户 ----------
+console.log('--- ⑪ 多用户面板 ---');
+{
+  const s = mkStore(), ss = mkStore();
+  const hub = load('game/hub.html', s, ss);
+  const H = hub.window.__game;
+  const a1 = H.acctCreate('阿大', 'pw-1111');
+  const a2 = H.acctCreate('阿二', 'pw-2222');            // 建完即切到阿二(与真实流程一致)
+  ok(a1.ok && a2.ok && H.acctAll().length === 2, '⑪ 本机两个账户共存');
+  ok(H.sessGet() && H.sessGet().user === '阿二', '⑪ 建完第二个账户后当前是阿二');
+  H.acctOpenUI(false);
+  ok(!!hub._els['acctGrid'] && !!hub._els['acctCount'], '⑪ 账户面板有头像墙与计数');
+  ok(String(hub._els['acctCount'].textContent) === '2 / 8', '⑪ 计数 2 / 8 (' + hub._els['acctCount'].textContent + ')');
+  ok(!!hub._els['acctUser_' + a1.id] && !!hub._els['acctUser_' + a2.id], '⑪ 每个账户一张头像卡');
+  ok(String(hub._els['acctUser_' + a2.id].innerHTML).indexOf('当前') >= 0, '⑪ 当前账户卡带「当前」徽章');
+  ok(String(hub._els['acctUser_' + a1.id].innerHTML).indexOf('当前') < 0, '⑪ 非当前账户卡没有「当前」徽章');
+  ok(String(hub._els['acctUser_' + a1.id].innerHTML).indexOf('阿大') >= 0, '⑪ 头像卡显示用户名');
+  // 点另一个头像 → 选中 → 输口令 → 切换(不退出登录也能换人)
+  hub._els['acctUser_' + a1.id].onclick();
+  ok(H.acctUI.sel === a1.id, '⑪ 点头像即选中目标账户');
+  ok(String(hub._els['acctGo'].innerHTML).indexOf('切换') >= 0, '⑪ 已登录时按钮是「切换并进入」');
+  hub._els['acctPw'].value = 'pw-1111';
+  hub._els['acctGo'].onclick();
+  ok(H.sessGet() && H.sessGet().user === '阿大', '⑪ 从头像墙切换成功 → 阿大');
+  ok(H.vaultRead('breach_game_save') === null, '⑪ 切换后看到的是阿大自己的空档(没有串档)');
+  // 主页「本机账户」条(没有账户时隐藏, 有账户时列出来)
+  const idx = load('index.html', s, mkStore());          // 模拟新标签页: 无会话
+  ok(!idx._els['acctStrip'].classList.contains('hidden'), '⑪ 主页显示「本机账户」条');
+  ok(String(idx._els['acctStripList'].innerHTML).indexOf('阿大') >= 0
+    && String(idx._els['acctStripList'].innerHTML).indexOf('阿二') >= 0, '⑪ 账户条列出本机全部账户');
+  ok(!!idx._els['acctStripAdd'], '⑪ 账户条带「新建」入口');
+  // 没有账户时整条隐藏(向后兼容: 旧玩家的页面不长出空条)
+  const s2 = mkStore();
+  const idx0 = load('index.html', s2, mkStore());
+  ok(idx0._els['acctStrip'].classList.contains('hidden'), '⑪ 无账户时主页不显示账户条');
 }
 
 console.log(fail ? '\n' + fail + ' 项失败 / ' + pass + ' 项通过' : '\nACCOUNT TEST PASSED: ' + pass + ' 项通过, 0 失败');

@@ -331,10 +331,54 @@ button{font-family:inherit;}
   background:var(--inset);color:var(--fg);font-size:12.5px;font-family:inherit;}
 .acctField input:focus{outline:none;border-color:var(--accent);}
 .acctActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.acctActions .btn{white-space:nowrap;}
+@media (max-width:560px){
+  .acctActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .acctActions .btn{width:100%;justify-content:center;}
+  .acctGrid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));}
+  .acctActions #acctClose{grid-column:1/-1;}
+}
 .acctMsg{min-height:18px;font-size:12px;margin:0 0 10px;color:var(--fg-muted);}
 .acctMsg.bad{color:var(--red-2);}
 .acctMsg.ok{color:var(--green);}
 .acctHint{font-size:11.5px;color:var(--fg-subtle);line-height:1.75;margin:10px 0 0;}
+/* v3.3: 多账户头像墙(与账户面板同一屏) */
+.acctGridHead{display:flex;align-items:baseline;gap:8px;margin:2px 0 8px;}
+.acctGridTitle{font-size:12.5px;font-weight:700;color:var(--fg-2);}
+.acctGridNum{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--fg-subtle);}
+.acctGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px;margin:0 0 12px;}
+.acctAvaCard{display:flex;align-items:center;gap:8px;min-width:0;padding:8px 10px;text-align:left;cursor:pointer;
+  border:1px solid var(--border-strong);background:var(--surface-2);color:var(--fg-2);font-size:12.5px;}
+.acctAvaCard:hover{border-color:var(--accent);color:var(--fg);}
+.acctAvaCard.on{border-color:var(--accent);background:var(--inset);color:var(--fg);}
+.acctAvaCard.cur{box-shadow:inset 0 0 0 1px var(--accent);}
+.acctAva{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:800;color:var(--ink);background:hsl(var(--h,200),62%,62%);}
+.acctName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.acctBadge{flex:none;margin-left:auto;padding:1px 5px;font-size:10px;line-height:1.4;
+  border:1px solid var(--border-strong);color:var(--fg-subtle);}
+.acctBadge.cur{border-color:var(--accent);color:var(--accent);}
+.acctSelHint{margin:0 0 8px;}
+/* v3.3: 主页「本机账户」条(多账户入口; 没有账户时整条隐藏) */
+.acctStrip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:8px 10px;
+  border:1px dashed var(--border-strong);background:var(--surface-2);}
+.acctStrip.hidden{display:none!important;}
+.acctStripLabel{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--fg-muted);}
+.acctStripList{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;}
+.acctChip{display:inline-flex;align-items:center;gap:6px;max-width:190px;padding:3px 9px;cursor:pointer;
+  border:1px solid var(--border-strong);background:var(--surface);color:var(--fg-2);font-size:12px;}
+.acctChip:hover{border-color:var(--accent);color:var(--fg);}
+.acctChip.cur{border-color:var(--accent);background:var(--inset);color:var(--fg);}
+.acctChip .acctAva{width:18px;height:18px;font-size:10px;}
+.acctChip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.acctChip .fa-check{color:var(--accent);font-size:10px;}
+.acctChip.add{border-style:dashed;color:var(--fg-subtle);}
+.acctStripNote{margin-left:auto;font-size:11px;color:var(--fg-subtle);}
+@media (max-width:640px){
+  .acctStrip{gap:6px;padding:7px 8px;}
+  .acctChip{max-width:150px;}
+  .acctStripNote{display:none;}
+}
 /* ===== v3.2: 本地排行榜样式(主页与整备大厅共用同一份) ===== */
 .bdNote{font-size:11.5px;color:var(--fg-subtle);line-height:1.75;margin:0 0 10px;}
 .bdWrap{display:flex;flex-direction:column;gap:16px;}
@@ -827,7 +871,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.3';
+    var PAGE = 'v3.6.4';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -990,6 +1034,14 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
     </div>
   </div>
 
+  <!-- v3.3: 本机账户一条(头像墙的常驻版; 没有账户时整条隐藏) -->
+  <div class="acctStrip hidden" id="acctStrip">
+    <span class="acctStripLabel"><i class="fas fa-user-shield"></i>本机账户</span>
+    <div class="acctStripList" id="acctStripList"></div>
+    <button type="button" class="acctChip add" id="acctStripAdd" title="新建账户"><i class="fas fa-user-plus"></i>新建</button>
+    <span class="acctStripNote">同一台电脑 · 各自独立存档与成就</span>
+  </div>
+
   <div class="mob-sec-label">Data / 数据与账户</div>
   <div class="tools">
     <label class="encToggle" id="encToggleWrap" title="勾选后导出要先设一个口令，对方导入时必须输入同一口令"><input type="checkbox" id="chkEncExport"> 加密导出（口令）</label>
@@ -1011,7 +1063,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
       <span class="tb">
         <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-01</span></div>
         <div class="tb-i"><span class="tb-k">SCALE 比例</span><span class="tb-v">1:100</span></div>
-        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></div>
+        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.4</span></div>
       </span>
     </div>
     <div class="sheet-body">
@@ -1068,7 +1120,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
       <span class="tb">
         <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-02</span></div>
         <div class="tb-i"><span class="tb-k">CARDS 卡数</span><span class="tb-v">10</span></div>
-        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></div>
+        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.4</span></div>
       </span>
     </div>
     <div class="sheet-body">
@@ -1139,7 +1191,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
       <span class="tb">
         <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-03</span></div>
         <div class="tb-i"><span class="tb-k">NOTES 条数</span><span class="tb-v">15</span></div>
-        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></div>
+        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.4</span></div>
       </span>
     </div>
     <div class="sheet-body">
@@ -1170,7 +1222,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 24px 40px;}
       <span class="tb">
         <div class="tb-i"><span class="tb-k">DWG. 图号</span><span class="tb-v">BR-04</span></div>
         <div class="tb-i"><span class="tb-k">TOP 名额</span><span class="tb-v">10</span></div>
-        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.3</span></div>
+        <div class="tb-i"><span class="tb-k">REV. 版次</span><span class="tb-v">v3.6.4</span></div>
       </span>
     </div>
     <div class="sheet-body">
@@ -1966,7 +2018,9 @@ function boardRenderHTML(scope, n) {
 /* ===== v3.2 · 账户界面(主页 / 整备大厅各一份, 逐字节一致, 由 tests/account_test.js 守护) =====
    模块自建模态框, 复用页面已有的 .overlay/.card/.sheet/.btn 类与颜色令牌:
      · gate 模式(页面被锁): 没有关闭按钮 —— 必须选账户登录 / 进游客模式 / 新建账户
-     · manage 模式(已进入后点工具条「账户」按钮): 显示当前身份, 可切换账户 / 退出登录 / 改口令 / 删除账户
+     · manage 模式(已进入后点工具条「账户」按钮): 头像墙列出本机全部账户, 当前账户带"当前"徽章;
+       点另一个头像 = 选中, 输口令后按钮变成「切换并进入」—— 多账户共存与切换都在这一屏完成
+     · 新建 / 改口令 / 删除账户都在同一面板里, 不再需要先"退出登录"再找入口
    为什么全部由本模块创建而不写静态标记: 只有两个页面需要它, 而两者必须完全一致 —— 静态标记最容易漂移。 */
 let acctUI = { open: false, gate: false, view: 'login', sel: '', msg: '', kind: '' };
 const acctEls = {};
@@ -1998,6 +2052,28 @@ function acctPaintMsg() {
   m.className = 'acctMsg' + (acctUI.kind ? ' ' + acctUI.kind : '');
   m.textContent = acctUI.msg || '';
 }
+// 头像: 一个字符 + 由账户 id 派生的色相, 不依赖任何图片文件(离线包不增加外部依赖)
+function acctAvaChar(user) {
+  const s = String(user === undefined || user === null ? '' : user);
+  const arr = (typeof Array.from === 'function') ? Array.from(s) : s.split('');
+  return arr.length ? arr[0] : '?';
+}
+function acctAvaHue(id) {
+  let h = 0; const s = String(id || '');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+  return h;
+}
+function acctAvaHTML(a, cur, last) {
+  return '<span class="acctAva" style="--h:' + acctAvaHue(a.id) + '">' + boardEsc(acctAvaChar(a.user)) + '</span>' +
+    '<span class="acctName">' + boardEsc(a.user) + '</span>' +
+    (cur ? '<span class="acctBadge cur">当前</span>' : (last ? '<span class="acctBadge">上次</span>' : ''));
+}
+function acctCurId(st) { return (st.session && !st.session.guest) ? st.session.id : ''; }
+function acctSelRec(st) {
+  const list = (st && st.accounts) || [];
+  for (let i = 0; i < list.length; i++) if (list[i].id === acctUI.sel) return list[i];
+  return list[0] || null;
+}
 function acctUIBuild() {
   if (acctEls.overlay) return;
   const ov = acctNew('div', 'acctOverlay hidden', document.body);
@@ -2018,7 +2094,7 @@ function acctUIBuild() {
   acctEls.body = acctNew('div', null, card); acctEls.body.id = 'acctBody';
   acctNew('p', 'acctHint', card,
     '账户数据只存在这台机器（localStorage），且全程加密：口令不落盘，只用来派生密钥。' +
-    '游客模式不设口令，进度每次从零开始。').id = 'acctHint';
+    '同一台电脑可以建多个账户，各自独立存档与成就；游客模式不设口令，进度每次从零开始。').id = 'acctHint';
   acctEls.overlay = ov;
 }
 function acctOpenUI(gate) {
@@ -2056,7 +2132,8 @@ function acctRenderUI() {
       (st.mode === 'account' ? ('当前账户 <b>' + boardEsc(st.session.user) + '</b> 已解锁')
         : st.mode === 'guest' ? '当前是 <b>游客模式</b>（进度不保留）'
           : st.locked ? '本机已启用账户保护 —— 需要口令才能进入'
-            : '本机还没有账户：与以前一样直接玩（建账户后进度加密保存）');
+            : '本机还没有账户：与以前一样直接玩（建账户后进度加密保存）') +
+      (st.accounts.length ? ' ｜ 本机 <b>' + st.accounts.length + ' / ' + ACCT_MAX + '</b> 个账户' : '');
   }
   if (body) { body.innerHTML = ''; while (body.firstChild && body.removeChild) body.removeChild(body.firstChild); }
   acctPaintMsg();
@@ -2067,25 +2144,44 @@ function acctRenderUI() {
   acctViewLogin(body, st, accts);
 }
 function acctViewLogin(body, st, accts) {
+  const curId = acctCurId(st);
   if (accts.length) {
-    const list = acctNew('div', 'acctList', body);
-    for (const a of accts) {
-      const row = acctNew('button', 'acctRow' + (a.id === acctUI.sel ? ' on' : ''), list);
-      row.id = 'acctUser_' + a.id;
+    const head = acctNew('div', 'acctGridHead', body);
+    acctNew('span', 'acctGridTitle', head, '本机账户');
+    const num = acctNew('span', 'acctGridNum', head, accts.length + ' / ' + ACCT_MAX);
+    num.id = 'acctCount';
+    const grid = acctNew('div', 'acctGrid', body);
+    grid.id = 'acctGrid';
+    for (let i = 0; i < accts.length; i++) {
+      const a = accts[i], isCur = (a.id === curId);
+      const card = acctNew('button', 'acctAvaCard' + (isCur ? ' cur' : '') + (a.id === acctUI.sel ? ' on' : ''), grid);
+      card.id = 'acctUser_' + a.id;
+      card.setAttribute && card.setAttribute('aria-label', a.user);
       // 账户名来自本机明文清单(创建时只限长度不限字符) → 拼进 innerHTML 前必须转义
-      row.innerHTML = '<i class="fas fa-user"></i>' + boardEsc(a.user) + '<small>' + (a.id === st.last ? '上次使用' : '') + '</small>';
-      row.onclick = () => { acctUI.sel = a.id; acctUI.msg = ''; acctRenderUI(); };
+      card.innerHTML = acctAvaHTML(a, isCur, a.id === st.last && !isCur);
+      card.onclick = () => {
+        if (isCur) { acctSetMsg('已经是当前账户：' + a.user, 'ok'); return; }
+        acctUI.sel = a.id; acctUI.msg = ''; acctUI.kind = ''; acctRenderUI();
+      };
     }
+    const sel = acctSelRec(st);
+    const isCurSel = !!(sel && curId && sel.id === curId);
+    acctNew('p', 'acctHint acctSelHint', body,
+      sel ? ('已选中：' + sel.user + (isCurSel ? '（当前账户，重新进入会刷新本页数据）' : ' —— 输入口令后点「切换并进入」'))
+        : '选择一个账户');
     acctField(body, 'acctPw', '口令', 'password');
   } else {
     acctNew('p', 'acctHint', body, '本机还没有账户 —— 建一个后，进度与设置以密文保存，进游戏前要输口令。');
   }
   const act = acctNew('div', 'acctActions', body);
   if (accts.length) {
-    acctBtn(act, 'acctGo', 'btn-primary btn-sm', '进入', 'fa-right-to-bracket').onclick = () => {
+    const sel = acctSelRec(st);
+    const isCurSel = !!(sel && curId && sel.id === curId);
+    acctBtn(act, 'acctGo', 'btn-primary btn-sm', isCurSel ? '重新进入' : (curId ? '切换并进入' : '进入'), 'fa-right-to-bracket').onclick = () => {
       const pwEl = document.getElementById('acctPw');
-      const r = acctLogin(acctUI.sel, pwEl ? pwEl.value : '');
-      if (r.ok) acctFinish('已进入账户 ' + boardEsc(r.user));
+      const target = sel ? sel.id : acctUI.sel;
+      const r = acctLogin(target, pwEl ? pwEl.value : '');
+      if (r.ok) acctFinish((curId && !isCurSel ? '已切换到账户 ' : '已进入账户 ') + r.user);
       else acctSetMsg(r.err === 'auth' ? '口令不对，再试一次' : (r.err === 'missing' ? '这个账户已经不存在了' : '进入失败（' + r.err + '）'), 'bad');
     };
   }
@@ -2096,34 +2192,39 @@ function acctViewLogin(body, st, accts) {
     acctFinish('已进入游客模式（进度不保留）');
   };
   if (st.mode === 'account') {
-    acctBtn(act, 'acctChpw', 'btn-ghost btn-sm', '修改口令', 'fa-key').onclick = () => acctGo('chpw');
-    acctBtn(act, 'acctSwitch', 'btn-ghost btn-sm', '切换账户', 'fa-arrows-rotate').onclick = () => { acctLogout(); acctUI.gate = true; acctUI.view = 'login'; acctUI.msg = '已退出登录，请重新选择账户'; acctUI.kind = ''; acctRenderUI(); };
-    acctBtn(act, 'acctDel', 'btn-danger btn-sm', '删除账户', 'fa-trash-can').onclick = () => acctGo('del');
+    acctBtn(act, 'acctChpw', 'btn-ghost btn-sm', '修改口令', 'fa-key').onclick = () => { acctUI.sel = st.session.id; acctGo('chpw'); };
+    acctBtn(act, 'acctSwitch', 'btn-ghost btn-sm', '退出登录', 'fa-right-from-bracket').onclick = () => {
+      acctLogout(); acctUI.gate = true; acctUI.view = 'login'; acctUI.sel = '';
+      acctUI.msg = '已退出登录：选择账户并输入口令即可切换'; acctUI.kind = ''; acctRenderUI();
+    };
+    acctBtn(act, 'acctDel', 'btn-danger btn-sm', '删除账户', 'fa-trash-can').onclick = () => { acctUI.sel = st.session.id; acctGo('del'); };
   }
   if (!acctUI.gate) acctBtn(act, 'acctClose', 'btn-ghost btn-sm', '关闭', 'fa-xmark').onclick = acctCloseUI;
 }
 function acctViewNew(body, st) {
+  acctNew('p', 'acctHint', body, '本机已有 ' + st.accounts.length + ' / ' + ACCT_MAX + ' 个账户。新账户与其它账户的存档、成就、设置完全隔离。');
   acctField(body, 'acctNewUser', '用户名', 'text');
   acctField(body, 'acctNewPw', '口令', 'password');
   acctField(body, 'acctNewPw2', '确认口令', 'password');
-  acctNew('p', 'acctHint', body, '口令至少 4 位，忘了就打不开存档（没有找回）。现有明文进度会在建账户时一并加密搬进来。');
+  acctNew('p', 'acctHint', body, '口令至少 4 位，忘了就打不开存档（没有找回）。现有明文进度会在建账户时一并加密搬进第一个账户。');
   const act = acctNew('div', 'acctActions', body);
   acctBtn(act, 'acctCreate', 'btn-primary btn-sm', '创建并进入', 'fa-user-plus').onclick = () => {
     const g = id => { const e = document.getElementById(id); return e ? e.value : ''; };
     if (g('acctNewPw') !== g('acctNewPw2')) { acctSetMsg('两次输入的口令不一致', 'bad'); return; }
     const r = acctCreate(g('acctNewUser'), g('acctNewPw'));
-    if (r.ok) acctFinish('账户 ' + boardEsc(r.user) + ' 已建立' + (r.migrated ? '（已把 ' + r.migrated + ' 份旧进度加密搬入）' : ''));
+    if (r.ok) acctFinish('账户 ' + r.user + ' 已建立' + (r.migrated ? '（已把 ' + r.migrated + ' 份旧进度加密搬入）' : ''));
     else acctSetMsg({
       user: '用户名不能为空', 'user-long': '用户名过长（上限 24 字）', 'pw-short': '口令至少 4 位',
-      'pw-long': '口令过长（上限 128 字）', dup: '已经有同名账户了', 'too-many': '账户数量已达上限（' + 8 + ' 个）',
+      'pw-long': '口令过长（上限 128 字）', dup: '已经有同名账户了', 'too-many': '账户数量已达上限（' + ACCT_MAX + ' 个）',
       write: '写入失败：浏览器存储不可用或已满',
     }[r.err] || ('创建失败（' + r.err + '）'), 'bad');
   };
   acctBtn(act, 'acctBack', 'btn-ghost btn-sm', '返回', 'fa-arrow-left').onclick = () => acctGo('login');
-  if (st.mode === 'account') acctBtn(act, 'acctClose', 'btn-ghost btn-sm', '关闭', 'fa-xmark').onclick = acctCloseUI;
+  if (!acctUI.gate) acctBtn(act, 'acctClose', 'btn-ghost btn-sm', '关闭', 'fa-xmark').onclick = acctCloseUI;
 }
 function acctViewChpw(body, st) {
-  acctNew('p', 'acctHint', body, '改口令会用它重新加密该账户的全部存档（数据不丢），旧口令立即失效。');
+  const rec = acctSelRec(st);
+  acctNew('p', 'acctHint', body, '修改' + (rec ? '「' + rec.user + '」' : '当前账户') + '的口令：会用它重新加密该账户的全部存档（数据不丢），旧口令立即失效。');
   acctField(body, 'acctChOld', '原口令', 'password');
   acctField(body, 'acctChNew', '新口令', 'password');
   acctField(body, 'acctChNew2', '确认新口令', 'password');
@@ -2138,7 +2239,7 @@ function acctViewChpw(body, st) {
   acctBtn(act, 'acctBack', 'btn-ghost btn-sm', '返回', 'fa-arrow-left').onclick = () => acctGo('login');
 }
 function acctViewDel(body, st) {
-  const rec = st.accounts.filter(a => a.id === acctUI.sel)[0];
+  const rec = acctSelRec(st);
   acctNew('p', 'acctHint', body, '删除账户会连同加密存档一起清掉，不可恢复' + (rec ? '（' + rec.user + '）' : '') + '。');
   acctField(body, 'acctDelPw', '账户口令', 'password');
   const act = acctNew('div', 'acctActions', body);
@@ -2155,6 +2256,39 @@ function acctViewDel(body, st) {
   acctBtn(act, 'acctBack', 'btn-ghost btn-sm', '返回', 'fa-arrow-left').onclick = () => acctGo('login');
 }
 // <<< ACCT-UI-END
+// ---------- v3.3: 主页「本机账户」条(多账户一览与一键切换) ----------
+// 账户面板里已经有一份头像墙; 这里把"本机有谁"摊在主页上, 换人不用先点开面板找入口。
+// 只读 acctStatus(), 不碰密钥; 没账户时整条隐藏, 与旧版视觉一致。
+function acctStripRender() {
+  try {
+    const box = document.getElementById('acctStrip');
+    const list = document.getElementById('acctStripList');
+    if (!box || !list) return;
+    const st = acctStatus();
+    const has = st.accounts.length > 0;
+    if (box.classList && box.classList.toggle) box.classList.toggle('hidden', !has);
+    if (!has) { list.innerHTML = ''; return; }
+    const curId = (st.session && !st.session.guest) ? st.session.id : '';
+    let h = '';
+    for (const a of st.accounts) {
+      const cur = (a.id === curId);
+      h += '<button type="button" class="acctChip' + (cur ? ' cur' : '') + '" data-acct="' + a.id + '"' +
+        ' title="' + (cur ? '当前账户：' : '切换到：') + boardEsc(a.user) + '">' +
+        '<span class="acctAva" style="--h:' + acctAvaHue(a.id) + '">' + boardEsc(acctAvaChar(a.user)) + '</span>' +
+        '<span class="nm">' + boardEsc(a.user) + '</span>' +
+        (cur ? '<i class="fas fa-check"></i>' : '') + '</button>';
+    }
+    list.innerHTML = h;
+    const bs = list.querySelectorAll ? list.querySelectorAll('button[data-acct]') : [];
+    for (const b of bs) b.onclick = function () { acctChipGo(this.getAttribute('data-acct')); };
+  } catch (e) { }
+}
+function acctChipGo(id) {
+  if (!id) return;
+  acctOpenUI(false);
+  acctUI.sel = id;
+  acctRenderUI();
+}
 // ---------- 存档备份/导入(只作用于当前档案槽位) ----------
 // 把当前档案数据(配置+存档)打包成 JSON 给人, 对方导入后即接续你的进度;
 // 想"重新开始"可点重置。全程本地 Blob/FileReader, 零网络依赖。
@@ -2695,12 +2829,16 @@ function acctSyncBtn() {
 window.__acctOnSession = function () {
   try { renderStats(); renderSlots(); } catch (e) { }
   acctSyncBtn();
+  acctStripRender();
 };
 window.__acctNotify = function (msg) { try { setHint(msg, 'ok'); } catch (e) { } };
 {
   const b = document.getElementById('btnAcct');
   if (b) b.onclick = () => acctOpenUI(false);
+  const add = document.getElementById('acctStripAdd');
+  if (add) add.onclick = () => { acctOpenUI(false); acctGo('new'); };
   if (acctLocked()) acctOpenUI(true); else acctSyncBtn();
+  acctStripRender();
 }
 
 // ---------- 移动端：顶栏读数与底部导航（桌面完全无感） ----------

@@ -2,14 +2,14 @@
 
 **Windows 本地单机游戏大厅**：一个 32 位 WebView2 宿主窗口，卡片式游戏库；所有游戏离线可玩、零网络依赖。
 
-当前版本：**v1.2**（2026-12-05）· **12 款游戏**（8 款网页 + 4 款本地程序）
+当前版本：**v1.4**（2026-12-08）· **12 款游戏**（8 款网页 + 4 款本地程序）
 
 ## 游戏
 
 | 游戏 | 类型 | 说明 |
 |---|---|---|
 | 交火 | 网页 · 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档（v3.6.3） |
-| 弈静 | 网页 · 四棋一室 | 国际象棋 / 中国象棋 / 围棋 / 五子棋合并为一个安静棋室，四档/三档本地 AI、完整规则、本地双人 |
+| 弈静 | 网页 · 五棋一室 | 国际象棋 / 中国象棋 / 围棋 / 五子棋 / 军棋合并为一个安静棋室。军棋含翻棋（4×8 暗子）与明棋（5×12 陆战棋），完整规则、三档 AI、悔棋、提示、规则栏、本地双人 |
 | 21 点 | 网页 | AI 或同屏双人，三张牌桌，下注 / 要牌 / 停牌 / 加倍 / 分牌 |
 | 贪吃蛇 | 网页 | 多主题皮肤、本地最高分、触屏与键盘双操作 |
 | 太空射手 | 网页 | 竖版弹幕射击，三档难度，Boss 战与僚机合成 |
@@ -24,8 +24,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| `EASY-Game-Hall_v1.2_Setup.exe` | 安装版（约 117 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
-| `EASY-Game-Hall_v1.2_Portable.zip` | 绿色版（约 160 MB）。解压到任意目录，双击 `游戏大厅.exe` |
+| `EASY-Game-Hall_v1.4_Setup.exe` | 安装版（约 123 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
+| `EASY-Game-Hall_v1.4_Portable.zip` | 绿色版（约 168 MB）。解压到任意目录，双击 `游戏大厅.exe` |
 | `SHA256SUMS.txt` | 上面两个文件的 SHA256 |
 
 系统要求：
@@ -58,10 +58,10 @@ EASY-Game-Hall/
 
 ```bat
 Root\_dev\cpp\build_game_hall.bat
-powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.2
+powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.4
 ```
 
-产物在 `发布\`：完整包目录、`游戏大厅_v1.2_完整包.zip`、`游戏大厅_v1.2_安装程序.exe`、`SHA256SUMS.txt`。
+产物在 `发布\`：完整包目录、`游戏大厅_v1.4_完整包.zip`、`游戏大厅_v1.4_安装程序.exe`、`SHA256SUMS.txt`。
 
 ## 测试
 
@@ -75,8 +75,8 @@ cd Root\game\breach
 node tests\run_all.js      :: 交火 25 个测试
 ```
 
-v1.2 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 12/12、交火 25/25；
-真实宿主导出 `games=12 available=12`，《弈静》单页探针 `errors=0`。
+v1.4 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 12/12、交火 25/25；
+真实宿主导出 `games=12 available=12`，《弈静》页 `errors=0`（含军棋翻棋 / 明棋）。
 
 ## 许可
 

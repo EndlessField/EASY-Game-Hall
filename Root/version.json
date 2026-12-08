@@ -1,9 +1,9 @@
 {
     "app":  "游戏大厅",
-    "version":  "1.2",
+    "version":  "1.4",
     "channel":  "stable",
     "entry":  "游戏大厅.exe",
-    "builtAt":  "2026-12-05",
+    "builtAt":  "2026-12-08",
     "runtime":  "WebView2 109.0.1518.78 x86 (bundled)",
     "minOS":  "Windows 7 SP1"
 }

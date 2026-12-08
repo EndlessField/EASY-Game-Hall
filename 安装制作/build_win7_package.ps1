@@ -1,5 +1,5 @@
 ﻿# 游戏大厅 · Win7 x86 完整离线包 构建脚本
-# 用法: powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 [-Version 1.2] [-SkipInstaller] [-SkipZip]
+# 用法: powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 [-Version 1.4] [-SkipInstaller] [-SkipZip]
 # 产物:
 #   发布\游戏大厅_v<版本>_完整包\        绿色版目录（解压即用）
 #   发布\游戏大厅_v<版本>_完整包.zip     绿色版压缩包
@@ -8,7 +8,7 @@
 #
 # 注意: makensis 在含中文的路径下会报 "Can't open output file"，
 #       所以编译在 ASCII 的 build\ 目录里进行，最后再复制成中文发布名。
-param([string]$Version = '1.2', [switch]$SkipInstaller, [switch]$SkipZip)
+param([string]$Version = '1.4', [switch]$SkipInstaller, [switch]$SkipZip)
 
 $ErrorActionPreference = 'Stop'
 $Root    = Split-Path -Parent $PSScriptRoot
