@@ -1,5 +1,5 @@
 ﻿# 游戏大厅 · Win7 x86 完整离线包 构建脚本
-# 用法: powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 [-Version 1.4] [-SkipInstaller] [-SkipZip]
+# 用法: powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 [-Version 1.6] [-SkipInstaller] [-SkipZip]
 # 产物:
 #   发布\游戏大厅_v<版本>_完整包\        绿色版目录（解压即用）
 #   发布\游戏大厅_v<版本>_完整包.zip     绿色版压缩包
@@ -8,7 +8,7 @@
 #
 # 注意: makensis 在含中文的路径下会报 "Can't open output file"，
 #       所以编译在 ASCII 的 build\ 目录里进行，最后再复制成中文发布名。
-param([string]$Version = '1.4', [switch]$SkipInstaller, [switch]$SkipZip)
+param([string]$Version = '1.6', [switch]$SkipInstaller, [switch]$SkipZip)
 
 $ErrorActionPreference = 'Stop'
 $Root    = Split-Path -Parent $PSScriptRoot
@@ -74,9 +74,10 @@ $readme = @"
 ================================
 
 一、这是什么
-  本地单机游戏合集，共 12 款：交火(战术射击 v3.6.3，含整备/战役/长街尸潮)、
-  贪吃蛇、太空射手、俄罗斯方块、2048、扫雷、弈静（国际象棋 / 中国象棋 / 围棋 / 五子棋）、21 点，
-  外加 4 个独立 EXE 小游戏。全部离线，不联网、不登录。
+  本地单机游戏合集，共 12 款：交火（战术射击，含整备 / 战役 / 长街尸潮）、
+  贪吃蛇、太空射手、俄罗斯方块、2048、扫雷、弈静（六棋一室）、
+  拉斯维加斯（一房三桌：黑杰克 / 比大小 / 斗地主），外加 4 个独立 EXE 小游戏。
+  全部离线，不联网、不登录。
 
 二、两种用法
   1) 绿色版（最简单）：把整个文件夹解压到任意位置，双击 游戏大厅.exe。

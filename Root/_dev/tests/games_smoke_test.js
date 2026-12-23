@@ -189,6 +189,35 @@ const EXPECT = {
     if (!after.values.includes(4)) return '2+2 没有合并成 4';
     if (after.score !== 4) return '合并得分不是 4 (实际 ' + after.score + ')';
     return null;
+  },
+  // 比大小: 初始化必须建好筹码与骰桌，并且能识别三枚骰子的总点数。
+  highlow: (sb) => {
+    const api = sb.__highlow;
+    if (!api) return '未暴露 __highlow 测试接口';
+    const st = api.getState();
+    if (!st || st.wallet !== 1000 || st.bet !== 25 || st.phase !== 'idle') return '初始筹码/押注/阶段不正确';
+    if (!Array.isArray(st.playerDice) || st.playerDice.length !== 3) return '骰桌未建立';
+    return null;
+  },
+  // 拉斯维加斯牌房入口: 初始必须停在牌房首页，三桌容器保持收起，牌桌按需装入。
+  vegas: (sb) => {
+    if (sb.document.title !== 'LAS VEGAS · 拉斯维加斯') return '牌房入口标题未初始化 (' + sb.document.title + ')';
+    if (sb.document.getElementById('venueView').hidden !== true) return '牌房首页没有收起牌桌容器';
+    if (sb.document.getElementById('suiteControls').hidden !== true) return '牌房首页不应显示牌桌音效/规则按钮';
+    return null;
+  },
+  // 斗地主: 必须真的发好 54 张牌，并识别最基本的牌型。
+  doudizhu: (sb) => {
+    const api = sb.__doudizhu;
+    if (!api) return '未暴露 __doudizhu 测试接口';
+    const st = api.getState();
+    if (!st || st.phase !== 'bidding') return '没有进入叫地主阶段';
+    if (st.hands.some(h => h.length !== 17) || st.bottom.length !== 3) return '发牌不是 17×3 + 3 张底牌';
+    if (new Set(st.hands.flat().concat(st.bottom)).size !== 54) return '54 张牌有重复或缺失';
+    const pair = api.classify(['c0_0', 'c0_1']);
+    const rocket = api.classify(['j13', 'j14']);
+    if (!pair || pair.type !== 'pair' || !rocket || rocket.type !== 'rocket') return '基础牌型识别失败';
+    return null;
   }
 };
 
@@ -284,6 +313,12 @@ for (const g of manifest.games) {
   if (g.kind !== 'web') continue;
   pages.push({ id: g.id, rel: g.path });
   for (const md of (g.modes || [])) pages.push({ id: g.id + '.' + md.id, rel: md.path });
+}
+// 拉斯维加斯是一张大厅卡片、内部三张牌桌：入口页已在清单中，三张嵌入式牌桌单独补进冒烟范围。
+if (manifest.games.some(g => g.id === 'vegas')) {
+  pages.push({ id: 'vegas.blackjack', rel: 'game/vegas/黑杰克.html' });
+  pages.push({ id: 'highlow', rel: 'game/vegas/比大小.html' });
+  pages.push({ id: 'doudizhu', rel: 'game/vegas/斗地主.html' });
 }
 
 console.log('=== 网页游戏冒烟(' + pages.length + ' 个页面, 各 ' + FRAMES + ' 帧) ===');

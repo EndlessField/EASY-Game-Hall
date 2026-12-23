@@ -2,15 +2,15 @@
 
 **Windows 本地单机游戏大厅**：一个 32 位 WebView2 宿主窗口，卡片式游戏库；所有游戏离线可玩、零网络依赖。
 
-当前版本：**v1.4**（2026-12-08）· **12 款游戏**（8 款网页 + 4 款本地程序）
+当前版本：**v1.6**（2026-12-21）· **12 款游戏**（8 款网页 + 4 款本地程序）
 
 ## 游戏
 
 | 游戏 | 类型 | 说明 |
 |---|---|---|
-| 交火 | 网页 · 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档（v3.6.3） |
-| 弈静 | 网页 · 五棋一室 | 国际象棋 / 中国象棋 / 围棋 / 五子棋 / 军棋合并为一个安静棋室。军棋含翻棋（4×8 暗子）与明棋（5×12 陆战棋），完整规则、三档 AI、悔棋、提示、规则栏、本地双人 |
-| 21 点 | 网页 | AI 或同屏双人，三张牌桌，下注 / 要牌 / 停牌 / 加倍 / 分牌 |
+| 交火 | 网页 · 四页一体 | 战术射击：主页 / 整备大厅 / 战役 / 长街尸潮，共用一份存档（v3.6.4） |
+| 弈静 | 网页 · 六棋一室 | 国际象棋 / 中国象棋 / 围棋 / 五子棋 / 军棋 / 中国跳棋合并为一个安静棋室。军棋含翻棋（4×8 暗子）与明棋（5×12 陆战棋），完整规则、AI、悔棋、提示、规则栏、本地双人、自动与手动存档 |
+| 拉斯维加斯 | 网页 · 一房三桌 | 大厅只占一张卡；牌房内同一顶栏切换三张牌桌：**黑杰克**（原 21 点，AI / 同屏双人，三张牌桌、加倍、分牌、旧存档迁移）、**比大小**（三枚骰子对掷、筹码下注、豹子、连胜与生涯战绩）、**斗地主**（两位 AI 牌友、叫地主、14 种牌型、提示、炸弹与春天倍数）。换桌保留牌局，外层统一音效 / 规则 |
 | 贪吃蛇 | 网页 | 多主题皮肤、本地最高分、触屏与键盘双操作 |
 | 太空射手 | 网页 | 竖版弹幕射击，三档难度，Boss 战与僚机合成 |
 | 俄罗斯方块 | 网页 | 经典方块、等级加速、多套主题、断点续玩 |
@@ -24,8 +24,8 @@
 
 | 文件 | 说明 |
 |---|---|
-| `EASY-Game-Hall_v1.4_Setup.exe` | 安装版（约 123 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
-| `EASY-Game-Hall_v1.4_Portable.zip` | 绿色版（约 168 MB）。解压到任意目录，双击 `游戏大厅.exe` |
+| `EASY-Game-Hall_v1.6_Setup.exe` | 安装版（约 123 MB）。装到 `%LOCALAPPDATA%\Programs\游戏大厅`，当前用户，不需要管理员 |
+| `EASY-Game-Hall_v1.6_Portable.zip` | 绿色版（约 168 MB）。解压到任意目录，双击 `游戏大厅.exe` |
 | `SHA256SUMS.txt` | 上面两个文件的 SHA256 |
 
 系统要求：
@@ -41,8 +41,9 @@ EASY-Game-Hall/
 ├── Root/                    游戏大厅运行目录（安装源 / 绿色版内容）
 │   ├── 游戏大厅.exe          32 位 x86 WebView2 宿主
 │   ├── WebView2Loader.dll
-│   ├── games.json           12 款游戏清单
-│   ├── game/                所有游戏（含 弈静.html）
+│   ├── games.json           12 款游戏清单（拉斯维加斯内部三桌只占一条）
+│   ├── game/                所有游戏（含 弈静.html、拉斯维加斯.html 入口）
+│   ├── game/vegas/          拉斯维加斯内部三张嵌入式牌桌（黑杰克 / 比大小 / 斗地主）
 │   ├── _dev/                大厅 C++ 源码与 Node 测试
 │   └── _runtime/            运行时生成（存档，不提交）
 ├── 安装制作/                 NSIS 安装器与一键构建脚本
@@ -58,10 +59,10 @@ EASY-Game-Hall/
 
 ```bat
 Root\_dev\cpp\build_game_hall.bat
-powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.4
+powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_package.ps1 -Version 1.6
 ```
 
-产物在 `发布\`：完整包目录、`游戏大厅_v1.4_完整包.zip`、`游戏大厅_v1.4_安装程序.exe`、`SHA256SUMS.txt`。
+产物在 `发布\`：完整包目录、`游戏大厅_v1.6_完整包.zip`、`游戏大厅_v1.6_安装程序.exe`、`SHA256SUMS.txt`。
 
 ## 测试
 
@@ -69,14 +70,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File 安装制作\build_win7_pack
 cd Root\_dev\tests
 node hall_check.js         :: 清单 / 页面 / 本地依赖 / 图标
 node hall_page_test.js     :: 大厅页卡片、搜索、过滤、宿主消息
-node games_smoke_test.js   :: 12 个网页页面在 DOM 桩里各跑 90 帧
+node games_smoke_test.js   :: 清单 12 页 + 牌房内部三张嵌入牌桌，共 15 页各跑 90 帧
 
 cd Root\game\breach
 node tests\run_all.js      :: 交火 25 个测试
 ```
 
-v1.4 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 12/12、交火 25/25；
-真实宿主导出 `games=12 available=12`，《弈静》页 `errors=0`（含军棋翻棋 / 明棋）。
+v1.6 实测：`hall_check` 143/143、`hall_page_test` 33/33、`games_smoke_test` 15/15；
+真实宿主导出 `games=12 available=12 modes=4`，牌房入口 `游戏/拉斯维加斯.html` 与内部三张牌桌真实宿主 `--probe` 均 `errors=0`。
+无头 Edge 真实交互：牌房整合 45 项断言 + 三桌功能回归全部通过，覆盖切换/音效/规则/深链/牌局保留及手机 390×844、小屏 360×640。
 
 ## 许可
 

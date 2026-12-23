@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05100c">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="拉斯维加斯 · 比大小：三枚骰子，一局定输赢。完全离线的单文件骰桌游戏。">
+<title>HIGH ROLLER · 比大小 · 拉斯维加斯</title>
+<script>try{if(/[?&]embed=vegas(?:&|$)/.test(location.search))document.documentElement.classList.add('embed-vegas');}catch(e){}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d231b'/%3E%3Cpath d='M12 3.2c-.8 1.5-2 2.8-3.3 4C7 8.7 5.6 10.2 5.6 12c0 1.9 1.5 3.4 3.4 3.4.9 0 1.8-.4 2.4-1.1-.2 2-1 3.6-2.4 5h6c-1.4-1.4-2.2-3-2.4-5 .6.7 1.5 1.1 2.4 1.1 1.9 0 3.4-1.5 3.4-3.4 0-1.8-1.4-3.3-3.1-4.8-1.3-1.2-2.5-2.5-3.3-4z' fill='%23e8c87a'/%3E%3C/svg%3E">
+<style>
+/* ============ 拉斯维加斯 · 共用设计变量 ============ */
+:root{
+  --bg:#050f0b;
+  --felt-1:#17684b;
+  --felt-2:#0d4632;
+  --felt-3:#072a1e;
+  --gold:#e8c87a;
+  --gold-bright:#f8e5b2;
+  --gold-deep:#a97f37;
+  --ink:#f4efe2;
+  --muted:#8fa79b;
+  --line:rgba(232,200,122,.16);
+  --red:#b3251c;
+  --black:#1a1b1f;
+  --ok:#7dd6a8;
+  --bad:#e0736a;
+  --jade:#9fd8c8;
+  --font-body:"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --font-display:"Bodoni MT","Didot","Playfair Display",Georgia,"Times New Roman",serif;
+  --font-num:"Bahnschrift","DIN Alternate","Segoe UI",sans-serif;
+  --radius:20px;
+  --die:clamp(54px,7.2vw,82px);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0}
+body{
+  min-height:100dvh;
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 720px at 50% -12%, #11402f 0%, transparent 62%),
+    radial-gradient(900px 620px at 108% 108%, rgba(232,200,122,.06), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+::selection{background:rgba(232,200,122,.28)}
+
+/* ============ 通用顶栏与按钮 ============ */
+.bar{
+  display:flex;align-items:center;gap:14px;
+  width:100%;max-width:1240px;margin:0 auto;
+  padding:16px clamp(14px,4vw,40px) 8px;position:relative;z-index:2;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-mark{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  color:var(--gold);border:1px solid rgba(232,200,122,.4);
+  background:radial-gradient(circle at 35% 30%, rgba(232,200,122,.18), rgba(232,200,122,.02));
+  box-shadow:inset 0 0 12px rgba(232,200,122,.12);
+}
+.brand-text{font-family:var(--font-display);letter-spacing:.16em;font-size:15px;color:var(--gold-bright);white-space:nowrap}
+.brand-text i{font-style:normal;color:var(--gold-deep);margin-left:2px;letter-spacing:.08em}
+.offline-badge{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;
+  font-size:10px;letter-spacing:.16em;color:rgba(159,216,200,.9);
+  border:1px solid rgba(159,216,200,.25);background:rgba(159,216,200,.06);white-space:nowrap;
+}
+.offline-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px rgba(125,214,168,.9)}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.icon-btn{
+  width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--muted);
+  cursor:pointer;transition:color .2s,border-color .2s,background .2s,transform .2s;
+}
+.icon-btn:hover{color:var(--gold);border-color:rgba(232,200,122,.45);background:rgba(232,200,122,.06)}
+.icon-btn:active{transform:scale(.95)}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn .ico-off{display:none}
+body.muted .icon-btn .ico-on{display:none}
+body.muted .icon-btn .ico-off{display:block}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:44px;padding:0 19px;border-radius:12px;border:1px solid transparent;
+  font-weight:600;font-size:14px;letter-spacing:.03em;cursor:pointer;user-select:none;
+  transition:transform .18s,box-shadow .18s,background .18s,color .18s,filter .18s;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{
+  background:linear-gradient(180deg,#f6e3b0,#dcb96c 45%,#b98f43);color:#221806;
+  box-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn-primary:hover{filter:brightness(1.06);box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 26px rgba(232,200,122,.18),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-outline{background:rgba(255,255,255,.02);border-color:rgba(232,200,122,.3);color:var(--gold)}
+.btn-outline:hover{background:rgba(232,200,122,.08);border-color:rgba(232,200,122,.55)}
+.btn-ghost{background:transparent;border-color:rgba(255,255,255,.12);color:var(--muted)}
+.btn-ghost:hover{color:var(--ink);border-color:rgba(255,255,255,.3)}
+.btn[disabled],.btn:disabled{opacity:.4;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
+
+/* ============ 标题与主区 ============ */
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 clamp(14px,3.5vw,32px) 34px;position:relative;z-index:1}
+.hero{position:relative;text-align:center;padding:clamp(10px,2.4vh,24px) 0 0}
+.hero-mark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);
+  width:min(44vw,330px);height:min(44vw,330px);pointer-events:none;
+  fill:var(--gold);opacity:.055;
+}
+.eyebrow{
+  margin:0 0 9px;font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;
+  color:var(--gold);opacity:.85;padding-left:.42em;
+}
+.wordmark{
+  margin:0;font-family:var(--font-display);font-weight:400;
+  font-size:clamp(42px,7.4vw,78px);line-height:.95;letter-spacing:.09em;
+  padding-left:.09em;white-space:nowrap;
+  background:linear-gradient(178deg,#fff8e2 2%,#f0d79b 34%,#c39a4e 58%,#f7e6b8 86%,#a97f37 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 14px 34px rgba(232,200,122,.16));
+}
+.hero-sub{
+  margin:10px 0 0;font-size:clamp(12px,1.5vw,14px);letter-spacing:.55em;
+  color:var(--muted);padding-left:.55em;
+}
+.hero-desc{margin:12px auto 0;max-width:520px;font-size:13px;line-height:1.8;color:var(--muted)}
+.hero-desc b{color:rgba(244,239,226,.9);font-weight:500}
+
+/* ============ 筹码账本 ============ */
+.hud{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin:20px 0 14px;
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:rgba(255,255,255,.07);
+  box-shadow:0 14px 34px rgba(0,0,0,.22);
+}
+.hud > div{
+  display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap;
+  padding:11px 14px;background:linear-gradient(180deg,rgba(13,30,24,.96),rgba(7,17,13,.96));
+}
+.hud span{font-size:10.5px;letter-spacing:.18em;color:var(--muted)}
+.hud b{font-family:var(--font-num);font-size:22px;font-weight:500;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.hud > div:first-child b{color:#bdf3d5}
+.hud > div:nth-child(2) b{color:var(--gold-bright)}
+
+/* ============ 骰桌 ============ */
+.felt{
+  position:relative;height:clamp(300px,40vh,380px);border-radius:24px;
+  border:1px solid rgba(232,200,122,.22);
+  background:radial-gradient(120% 110% at 50% 2%, #1b7253 0%, #105039 42%, #082e21 100%);
+  box-shadow:inset 0 0 90px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08), 0 26px 70px rgba(0,0,0,.5);
+  display:flex;flex-direction:column;overflow:hidden;isolation:isolate;
+}
+.felt::before{
+  content:"";position:absolute;inset:11px;border-radius:16px;pointer-events:none;z-index:1;
+  border:1px solid rgba(232,200,122,.15);
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.08);
+}
+.felt::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode:overlay;
+}
+.table-arc{
+  position:absolute;left:50%;top:8%;width:76%;max-width:720px;transform:translateX(-50%);
+  pointer-events:none;z-index:1;opacity:.17;
+}
+.table-arc text{fill:var(--gold);font-family:var(--font-display);font-size:24px;letter-spacing:10px}
+.duel{
+  position:relative;z-index:2;flex:1;min-height:0;width:100%;max-width:900px;margin:0 auto;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;
+  gap:clamp(6px,2.4vw,34px);padding:8px clamp(10px,3vw,34px) 0;
+}
+.side{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6vh,14px);min-width:0}
+.seat-label{
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;
+  font-size:10px;letter-spacing:.28em;color:rgba(255,255,255,.55);
+}
+.seat-label .dot{width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px rgba(232,200,122,.8)}
+.seat-label .rule{letter-spacing:.1em;color:rgba(232,200,122,.55);font-size:9.5px}
+.player-side .seat-label{color:rgba(206,239,228,.7)}
+.player-side .seat-label .dot{background:var(--jade);box-shadow:0 0 8px rgba(159,216,200,.8)}
+.player-side .seat-label .rule{color:rgba(159,216,200,.55)}
+.dice-row{
+  display:flex;align-items:center;justify-content:center;gap:clamp(5px,1vw,10px);
+  min-height:var(--die);perspective:800px;
+}
+.die{
+  position:relative;width:var(--die);height:var(--die);flex:0 0 auto;border-radius:calc(var(--die) * .2);
+  padding:calc(var(--die) * .145);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  background:linear-gradient(145deg,#fffdf5 0%,#f4edda 48%,#d9cfb6 100%);
+  box-shadow:
+    0 calc(var(--die) * .085) 0 #a99c7d,
+    0 calc(var(--die) * .14) calc(var(--die) * .22) rgba(0,0,0,.48),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 0 0 1px rgba(86,62,25,.16);
+}
+.die::after{
+  content:"";position:absolute;inset:5%;border-radius:calc(var(--die) * .14);pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,.45),transparent 45%);
+}
+.die .pip{
+  width:calc(var(--die) * .17);height:calc(var(--die) * .17);border-radius:50%;place-self:center;
+  background:radial-gradient(circle at 36% 30%, #3b5547, #14271e 70%);
+  box-shadow:inset 0 -1px 1px rgba(0,0,0,.4),0 1px 0 rgba(255,255,255,.55);
+}
+.die.red .pip{background:radial-gradient(circle at 36% 30%, #db6457, #9d1e17 72%);box-shadow:inset 0 -1px 1px rgba(0,0,0,.35),0 1px 0 rgba(255,255,255,.55)}
+.die .unknown{
+  grid-column:2;grid-row:2;place-self:center;font-family:var(--font-display);
+  font-size:calc(var(--die) * .42);line-height:1;color:rgba(118,95,53,.28);
+}
+.dice-row.rolling .die{animation:tumble .32s linear infinite}
+.dice-row.rolling .die:nth-child(2){animation-delay:.055s}
+.dice-row.rolling .die:nth-child(3){animation-delay:.11s}
+@keyframes tumble{
+  0%{transform:translateY(0) rotate(0deg)}
+  25%{transform:translateY(-10px) rotate(12deg)}
+  50%{transform:translateY(0) rotate(-7deg)}
+  75%{transform:translateY(-5px) rotate(5deg)}
+  100%{transform:translateY(0) rotate(0deg)}
+}
+.side-total{display:flex;align-items:center;gap:8px;min-height:40px}
+.side-total span{font-size:9.5px;letter-spacing:.18em;color:rgba(255,255,255,.45)}
+.side-total b{
+  min-width:48px;height:34px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:400;font-size:30px;line-height:1;color:var(--gold-bright);
+  border-radius:999px;background:rgba(0,0,0,.4);border:1px solid rgba(232,200,122,.3);
+  font-variant-numeric:tabular-nums;
+}
+.player-side .side-total b{color:#c9f1e5;border-color:rgba(159,216,200,.3)}
+.versus{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:72px}
+.vs-line{display:block;width:1px;height:clamp(16px,3vh,30px);background:linear-gradient(transparent,rgba(232,200,122,.35))}
+.vs-line:last-child{background:linear-gradient(rgba(232,200,122,.35),transparent)}
+.vs-seal{
+  width:60px;height:60px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  font-family:var(--font-display);font-size:19px;letter-spacing:.06em;color:var(--gold-bright);
+  border:1px solid rgba(232,200,122,.45);
+  background:radial-gradient(circle at 36% 30%,rgba(232,200,122,.2),rgba(4,16,11,.76) 72%);
+  box-shadow:0 0 0 4px rgba(232,200,122,.06),0 0 34px rgba(232,200,122,.12),inset 0 0 16px rgba(232,200,122,.1);
+  transition:color .25s,border-color .25s,box-shadow .25s,transform .25s;
+}
+.vs-seal.win{color:#c7f7df;border-color:rgba(125,214,168,.6);box-shadow:0 0 0 4px rgba(125,214,168,.08),0 0 38px rgba(125,214,168,.25),inset 0 0 16px rgba(125,214,168,.12)}
+.vs-seal.lose{color:#f3b6af;border-color:rgba(224,115,106,.55);box-shadow:0 0 0 4px rgba(224,115,106,.07),0 0 30px rgba(224,115,106,.16),inset 0 0 16px rgba(224,115,106,.1)}
+.vs-seal.push{color:var(--gold-bright);border-color:rgba(232,200,122,.7)}
+.round-copy{margin:0;font-size:10px;letter-spacing:.12em;color:rgba(244,239,226,.56);text-align:center;white-space:nowrap}
+.verdict{
+  position:relative;z-index:3;display:inline-flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  align-self:center;min-height:42px;margin:0 16px 7px;padding:7px 23px;border-radius:999px;
+  border:1px solid rgba(232,200,122,.3);background:rgba(3,12,8,.82);
+  box-shadow:0 14px 32px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+  opacity:0;transform:translateY(7px) scale(.96);pointer-events:none;
+  transition:opacity .28s,transform .3s cubic-bezier(.2,.9,.3,1.1);
+}
+.verdict.show{opacity:1;transform:none}
+.verdict b{font-family:var(--font-display);font-weight:400;font-size:22px;letter-spacing:.1em;color:var(--gold-bright);white-space:nowrap}
+.verdict span{font-family:var(--font-num);font-size:12px;color:rgba(244,239,226,.78);letter-spacing:.04em;white-space:nowrap}
+.verdict.win{border-color:rgba(125,214,168,.45)}
+.verdict.win b{color:#bdf3d5}
+.verdict.lose{border-color:rgba(224,115,106,.42)}
+.verdict.lose b{color:#f3b6af}
+.verdict.triple{border-color:rgba(248,229,178,.65);box-shadow:0 14px 32px rgba(0,0,0,.35),0 0 36px rgba(232,200,122,.2)}
+.felt-foot{
+  position:relative;z-index:2;text-align:center;font-size:9.5px;letter-spacing:.18em;
+  color:rgba(232,200,122,.48);padding:0 14px 11px;
+}
+
+/* ============ 操作台与筹码 ============ */
+.dock{
+  width:100%;margin-top:10px;padding:9px 11px;
+  border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(17,38,30,.72), rgba(6,16,12,.82));
+  box-shadow:0 14px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);
+  display:flex;flex-direction:column;gap:8px;
+}
+.dock-bet{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 14px}
+.chips{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1.4vw,11px);flex:1 1 230px;min-width:0}
+.chip-btn{background:none;border:0;padding:3px;border-radius:50%;cursor:pointer;transition:transform .16s,opacity .16s;line-height:0}
+.chip-btn:hover:not([disabled]){transform:translateY(-4px)}
+.chip-btn:active:not([disabled]){transform:translateY(-1px) scale(.96)}
+.chip-btn[disabled]{opacity:.28;cursor:not-allowed}
+.chip{
+  position:relative;width:var(--size,52px);aspect-ratio:1;border-radius:50%;flex:0 0 auto;
+  display:grid;place-items:center;
+  background:repeating-conic-gradient(var(--c-edge) 0 16deg, var(--c-face) 16deg 32deg);
+  box-shadow:0 5px 0 rgba(0,0,0,.3),0 8px 16px rgba(0,0,0,.42),inset 0 0 0 1px rgba(0,0,0,.22);
+}
+.chip::before{
+  content:"";position:absolute;inset:13%;border-radius:50%;
+  background:radial-gradient(circle at 34% 26%, rgba(255,255,255,.35), transparent 55%),var(--c-face);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.18), inset 0 0 0 6px rgba(0,0,0,.1);
+}
+.chip b{
+  position:relative;z-index:1;font-family:var(--font-num);font-weight:700;
+  font-size:calc(var(--size,52px) * .26);color:var(--c-text);
+  text-shadow:0 1px 2px rgba(0,0,0,.45);letter-spacing:.02em;
+}
+.bet-info{display:flex;flex-direction:column;align-items:flex-start;min-width:96px;line-height:1.2}
+.bet-info small{font-size:9.5px;letter-spacing:.1em;color:var(--muted);white-space:nowrap}
+.bet-info b{font-family:var(--font-num);font-size:21px;font-weight:500;color:var(--gold-bright);font-variant-numeric:tabular-nums}
+.dock-btns{display:flex;gap:8px;flex:0 0 auto}
+.dock-btns .btn{height:44px;padding:0 16px;font-size:13.5px}
+.dock-btns .btn-primary{min-width:112px}
+.topup{
+  align-self:center;background:none;border:0;padding:1px;cursor:pointer;
+  font-size:11px;letter-spacing:.05em;color:var(--gold);text-decoration:underline;
+  text-decoration-color:rgba(232,200,122,.4);text-underline-offset:4px;
+}
+.topup:hover{color:var(--gold-bright)}
+
+/* ============ 生涯战绩 ============ */
+.stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:20px;
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:rgba(255,255,255,.07);
+}
+.stats > div{background:linear-gradient(180deg,rgba(13,30,24,.96),rgba(7,17,13,.96));padding:12px 16px}
+.stats span{display:block;font-size:10px;letter-spacing:.16em;color:var(--muted);margin-bottom:4px}
+.stats b{font-family:var(--font-num);font-size:20px;font-weight:500;color:var(--gold-bright);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.stats b.neg{color:var(--bad)}
+.stats b.pos{color:var(--ok)}
+.lobby-foot{
+  margin:22px 0 0;text-align:center;font-size:10.5px;letter-spacing:.09em;
+  color:rgba(143,167,155,.55);line-height:2;
+}
+
+/* ============ 弹窗 / 提示 ============ */
+.modal{
+  position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+  padding:18px;background:rgba(2,8,6,.72);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  animation:fade .2s ease both;
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal-card{
+  width:min(590px,100%);max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;
+  border-radius:20px;border:1px solid rgba(232,200,122,.28);
+  background:linear-gradient(180deg,#0d231b,#071510);
+  box-shadow:0 40px 100px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.05);
+  animation:rise .28s cubic-bezier(.2,.9,.3,1.05) both;
+}
+@keyframes rise{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.modal-head h2{margin:0;font-family:var(--font-display);font-weight:400;font-size:21px;letter-spacing:.14em;color:var(--gold-bright)}
+.modal-body{padding:16px 22px 6px;overflow-y:auto;font-size:13px;line-height:1.82;color:#cfdcd4}
+.modal-body h3{margin:16px 0 5px;font-size:10.5px;letter-spacing:.22em;color:var(--gold);font-weight:600}
+.modal-body h3:first-child{margin-top:0}
+.modal-body p{margin:0 0 5px;color:var(--muted)}
+.modal-body ul{margin:3px 0 5px;padding-left:18px;color:var(--muted)}
+.modal-body li{margin:2px 0}
+.modal-body b{color:rgba(244,239,226,.92);font-weight:600}
+.modal-foot{padding:12px 20px 16px;border-top:1px solid rgba(255,255,255,.06)}
+.modal-foot .btn{width:100%}
+.toast{
+  position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));z-index:120;
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  padding:9px 18px;border-radius:999px;font-size:12px;letter-spacing:.04em;
+  background:rgba(6,18,13,.94);border:1px solid rgba(232,200,122,.35);color:var(--gold-bright);
+  box-shadow:0 16px 40px rgba(0,0,0,.55);transition:opacity .25s,transform .25s;
+  max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ 响应式 ============ */
+@media (max-width: 720px){
+  :root{--die:clamp(41px,11.6vw,62px)}
+  .bar{padding:10px 12px 2px}
+  .brand-text{display:none}
+  .offline-badge{display:none}
+  .wrap{padding:0 12px 26px}
+  .hero{padding-top:10px}
+  .hero-mark{width:78vw;height:78vw;opacity:.05}
+  .eyebrow{font-size:9.5px;letter-spacing:.34em;margin-bottom:7px}
+  .wordmark{font-size:clamp(27px,7.7vw,54px);letter-spacing:.08em;padding-left:.08em}
+  .hero-sub{font-size:11px;letter-spacing:.4em;padding-left:.4em;margin-top:8px}
+  .hero-desc{font-size:12px;line-height:1.7;margin-top:9px}
+  .hud{margin:14px 0 10px;border-radius:14px}
+  .hud > div{padding:9px 6px;flex-direction:column;align-items:center;gap:1px}
+  .hud span{font-size:9px;letter-spacing:.1em}
+  .hud b{font-size:18px}
+  .felt{height:clamp(276px,41vh,344px);border-radius:20px}
+  .table-arc{top:6%;width:96%}
+  .table-arc text{font-size:22px;letter-spacing:7px}
+  .duel{gap:3px;padding:4px 5px 0}
+  .seat-label{font-size:9px;letter-spacing:.13em;gap:5px}
+  .seat-label .rule{display:none}
+  .side{gap:8px}
+  .side-total{gap:5px;min-height:32px}
+  .side-total span{font-size:8.5px;letter-spacing:.08em}
+  .side-total b{min-width:40px;height:29px;font-size:24px;padding:0 9px}
+  .versus{min-width:48px;gap:7px}
+  .vs-seal{width:47px;height:47px;font-size:15px}
+  .vs-line{height:20px}
+  .round-copy{font-size:8.5px;letter-spacing:.06em;white-space:normal;max-width:58px;line-height:1.45}
+  .verdict{margin:0 10px 6px;min-height:38px;padding:6px 15px;gap:7px}
+  .verdict b{font-size:19px}
+  .verdict span{font-size:10.5px}
+  .felt-foot{font-size:8.5px;letter-spacing:.11em;padding-bottom:9px}
+  .dock{padding:8px 9px;border-radius:14px;gap:7px}
+  .dock-bet{gap:7px 10px}
+  .chips{flex-basis:100%;gap:7px}
+  .chip{--size:42px}
+  .chip-btn{padding:2px}
+  .bet-info{flex:1 1 auto;min-width:0}
+  .bet-info b{font-size:19px}
+  .bet-info small{font-size:9px}
+  .dock-btns .btn{height:42px;padding:0 13px;font-size:13px}
+  .dock-btns .btn-primary{min-width:102px}
+  .stats{grid-template-columns:repeat(2,1fr);margin-top:16px}
+  .stats > div{padding:10px 12px}
+  .stats span{font-size:9px}
+  .stats b{font-size:18px}
+  .lobby-foot{font-size:9.5px;margin-top:16px}
+  .modal-body{padding:14px 18px 4px}
+  .modal-head{padding:14px 16px 9px}
+  .modal-foot{padding:11px 16px 13px}
+}
+@media (max-width: 370px){
+  :root{--die:41px}
+  .wordmark{letter-spacing:.045em;font-size:27px}
+  .hero-desc br{display:none}
+  .vs-seal{width:42px;height:42px;font-size:13.5px}
+  .chip{--size:39px}
+  .dock-btns .btn{padding:0 11px}
+  .bet-info b{font-size:18px}
+}
+@media (max-height: 690px) and (min-width: 721px){
+  .hero{padding-top:6px}
+  .wordmark{font-size:clamp(38px,5.4vw,58px)}
+  .hero-desc{margin-top:8px}
+  .felt{height:clamp(280px,43vh,350px)}
+  .hud{margin-top:14px}
+  .stats{margin-top:14px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important;
+  }
+}
+
+/* ============ 嵌入拉斯维加斯牌房（?embed=vegas） ============ */
+.embed-vegas .bar{display:none}
+.embed-vegas .hero{display:none}
+.embed-vegas .wrap{max-width:1180px;padding-top:14px}
+.embed-vegas .hud{margin-top:0}
+.embed-vegas .lobby-foot{margin-top:16px}
+@media (max-width:720px){
+  .embed-vegas .wrap{padding-top:10px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
+      </span>
+      <span class="brand-text">LAS VEGAS <i>· 比大小</i></span>
+      <span class="offline-badge">离线可玩</span>
+    </div>
+    <div class="bar-right">
+      <button class="icon-btn sound-toggle" type="button" aria-label="音效开关" title="音效">
+        <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3l5 3.7V5.8L7 9.5H4z"/><path d="M16.4 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>
+        <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3l5 3.7V5.8L7 9.5H4z"/><path d="m16.5 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+      <button class="icon-btn rules-open" type="button" aria-label="规则说明" title="规则" style="font-family:var(--font-display);font-size:17px">?</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
+      <p class="eyebrow">Royal Dice · 皇家骰桌</p>
+      <h1 class="wordmark">HIGH ROLLER</h1>
+      <p class="hero-sub">比 大 小</p>
+      <p class="hero-desc">三枚骰子，一局定输赢。<br>与庄家对掷，<b>总点数更大</b>的一方带走筹码。</p>
+    </section>
+
+    <section class="hud" aria-label="我的筹码与押注">
+      <div><span>我的筹码</span><b id="wallet">1,000</b></div>
+      <div><span>当前押注</span><b id="hudBet">25</b></div>
+      <div><span>当前连胜</span><b id="streak">0</b></div>
+    </section>
+
+    <section class="felt" id="felt" aria-label="骰子比大小牌桌">
+      <svg class="table-arc" viewBox="0 0 1000 420" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+        <defs><path id="arcPath" d="M 130 330 A 372 372 0 0 1 870 330" fill="none"/></defs>
+        <text><textPath href="#arcPath" startOffset="50%" text-anchor="middle">LADY LUCK FAVORS THE BOLD</textPath></text>
+      </svg>
+
+      <div class="duel">
+        <div class="side dealer-side">
+          <div class="seat-label"><span class="dot"></span>庄家 <span class="rule">THE HOUSE</span></div>
+          <div class="dice-row" id="dealerDice" aria-label="庄家的三枚骰子"></div>
+          <div class="side-total"><span>总点数</span><b id="dealerTotal">—</b></div>
+        </div>
+
+        <div class="versus" aria-hidden="true">
+          <span class="vs-line"></span>
+          <div class="vs-seal" id="vsSeal">VS</div>
+          <p class="round-copy" id="roundCopy">押上筹码 · 掷出幸运</p>
+          <span class="vs-line"></span>
+        </div>
+
+        <div class="side player-side">
+          <div class="seat-label"><span class="dot"></span>闲家 · 你 <span class="rule">THE PLAYER</span></div>
+          <div class="dice-row" id="playerDice" aria-label="你的三枚骰子"></div>
+          <div class="side-total"><span>总点数</span><b id="playerTotal">—</b></div>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict" role="status" aria-live="polite">
+        <b id="verdictTitle"></b><span id="verdictSub"></span>
+      </div>
+      <div class="felt-foot">三 枚 骰 · 点 数 大 者 胜 · 平 局 退 注</div>
+    </section>
+
+    <section class="dock" aria-label="下注与掷骰">
+      <div class="dock-bet">
+        <div class="chips" id="chipRack" role="group" aria-label="筹码面额"></div>
+        <div class="bet-info"><small>本局押注</small><b id="betAmount">25</b></div>
+        <div class="dock-btns">
+          <button class="btn btn-ghost" id="clearBet" type="button">清空</button>
+          <button class="btn btn-primary" id="rollBtn" type="button">掷骰开局</button>
+        </div>
+      </div>
+      <button class="topup" id="topUpBtn" type="button" hidden>筹码见底 · 领取 500 体验筹码</button>
+    </section>
+
+    <section class="stats" aria-label="比大小生涯战绩">
+      <div><span>总 局 数</span><b id="statRounds">0</b></div>
+      <div><span>胜 率</span><b id="statWin">—</b></div>
+      <div><span>最大单局</span><b id="statBest">0</b></div>
+      <div><span>累计盈亏</span><b id="statNet">0</b></div>
+    </section>
+
+    <p class="lobby-foot">
+      完全离线运行 · 无任何网络请求 · 进度保存在本机浏览器<br>
+      快捷键：R 掷骰 / 再来一局 · C 清空押注 · 1–4 选择筹码
+    </p>
+  </main>
+</div>
+
+<div class="modal" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="rulesTitle">骰桌规则</h2>
+      <button class="icon-btn" id="closeRules" type="button" aria-label="关闭规则">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <h3>怎么玩</h3>
+      <p>你与庄家各掷 <b>三枚骰子</b>，点数相加，总点数更大的一方获胜。</p>
+      <ul>
+        <li><b>你赢</b>：押注按 <b>1 : 1</b> 派彩，筹码增加与押注相同的数额。</li>
+        <li><b>庄家赢</b>：本局押注归庄家，筹码减少与押注相同的数额。</li>
+        <li><b>平局</b>：双方总点数相同，原押注退回，不计胜负。</li>
+        <li><b>豹子</b>：三枚骰子同点，会点亮金色「豹子」标记，仍按总点数定输赢。</li>
+      </ul>
+      <h3>下注与筹码</h3>
+      <ul>
+        <li>点击 <b>5 / 25 / 100 / 500</b> 筹码累加本局押注，也可以反复点击同一面额。</li>
+        <li>押注不能超过手上的筹码；<b>清空</b> 后可以重新组合。</li>
+        <li>开局时自动记下押注，结算后可点「再来一局」沿用，也可以重新选筹码。</li>
+        <li>筹码见底时，可以领取 <b>500</b> 体验筹码。筹码与战绩只保存在本机。</li>
+      </ul>
+      <h3>快捷操作</h3>
+      <ul>
+        <li><b>R</b>：掷骰 / 再来一局；<b>C</b>：清空押注；<b>1–4</b>：依次选择 5 / 25 / 100 / 500 筹码。</li>
+        <li>右上角的喇叭开关与问号按钮，分别控制音效和打开这份规则。</li>
+      </ul>
+    </div>
+    <div class="modal-foot"><button class="btn btn-primary" id="okRules" type="button">明白了</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 常量与状态 ================= */
+  var DENOMS = [5, 25, 100, 500];
+  var CHIP_STYLE = {
+    5:   { face:'#a5402b', edge:'#f3e8d2', text:'#fff1e2' },
+    25:  { face:'#1d6b4c', edge:'#e9dfc8', text:'#eafff2' },
+    100: { face:'#23262c', edge:'#e8c87a', text:'#f2dc9f' },
+    500: { face:'#5a3585', edge:'#efe2c4', text:'#f6e9ff' }
+  };
+  var PIP_POS = {
+    1: [[2,2]],
+    2: [[1,1],[3,3]],
+    3: [[1,1],[2,2],[3,3]],
+    4: [[1,1],[1,3],[3,1],[3,3]],
+    5: [[1,1],[1,3],[2,2],[3,1],[3,3]],
+    6: [[1,1],[1,3],[2,1],[2,3],[3,1],[3,3]]
+  };
+  var SAVE_KEY = 'vegas.highlow.v1';
+
+  var S = {
+    wallet: 1000,
+    bet: 25,
+    phase: 'idle',           // idle | rolling | done
+    busy: false,
+    sound: true,
+    playerDice: [0, 0, 0],
+    dealerDice: [0, 0, 0],
+    verdict: null,
+    stats: { rounds:0, wins:0, losses:0, ties:0, net:0, maxWin:0, streak:0, bestStreak:0 }
+  };
+
+  var els = {};
+  var audioCtx = null;
+  var toastTimer = 0;
+  var rollTimer = 0;
+  var endTimer = 0;
+  var nextDice = null;
+
+  var byId = function (id) { return document.getElementById(id); };
+  var fmt = function (n) { return Number(n).toLocaleString('en-US'); };
+  var sign = function (n) { return (n > 0 ? '+' : '') + fmt(n); };
+  var clampInt = function (v, fallback, min, max) {
+    var n = Math.floor(Number(v));
+    if (!isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  };
+
+  /* ================= 存档 ================= */
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || typeof d !== 'object') return;
+      if (isFinite(Number(d.wallet))) S.wallet = Math.max(0, Math.floor(Number(d.wallet)));
+      if (isFinite(Number(d.bet))) S.bet = Math.max(0, Math.floor(Number(d.bet)));
+      if (typeof d.sound === 'boolean') S.sound = d.sound;
+      if (d.stats) {
+        S.stats.rounds = clampInt(d.stats.rounds, 0, 0, 1e12);
+        S.stats.wins = clampInt(d.stats.wins, 0, 0, 1e12);
+        S.stats.losses = clampInt(d.stats.losses, 0, 0, 1e12);
+        S.stats.ties = clampInt(d.stats.ties, 0, 0, 1e12);
+        S.stats.maxWin = clampInt(d.stats.maxWin, 0, 0, 1e12);
+        S.stats.streak = clampInt(d.stats.streak, 0, 0, 1e12);
+        S.stats.bestStreak = clampInt(d.stats.bestStreak, 0, 0, 1e12);
+        var net = Math.floor(Number(d.stats.net));
+        if (isFinite(net)) S.stats.net = net;
+      }
+      if (S.bet > S.wallet) S.bet = largestChip(S.wallet);
+    } catch (e) { /* 忽略损坏的存档 */ }
+  }
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ wallet:S.wallet, bet:S.bet, sound:S.sound, stats:S.stats }));
+    } catch (e) { /* 隐私模式下可能不可写 */ }
+  }
+
+  /* ================= 音效 ================= */
+  function ac() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { audioCtx = new AC(); } catch (e) { return null; }
+    }
+    if (audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (e) { } }
+    return audioCtx;
+  }
+  function tone(opt) {
+    if (!S.sound) return;
+    var c = ac(); if (!c) return;
+    try {
+      var t0 = c.currentTime + (opt.delay || 0);
+      var dur = opt.dur || 0.12;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = opt.type || 'sine';
+      o.frequency.setValueAtTime(opt.freq, t0);
+      if (opt.glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, opt.glide), t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(opt.vol || 0.05, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    } catch (e) { /* 音频失败不影响游戏 */ }
+  }
+  function noise(opt) {
+    if (!S.sound) return;
+    var c = ac(); if (!c) return;
+    try {
+      var dur = opt.dur || 0.08;
+      var len = Math.max(1, Math.ceil(c.sampleRate * dur));
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = c.createBufferSource(); src.buffer = buf;
+      var f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = opt.freq || 1800; f.Q.value = 0.9;
+      var g = c.createGain(); g.gain.value = opt.vol || 0.04;
+      src.connect(f); f.connect(g); g.connect(c.destination);
+      src.start(c.currentTime + (opt.delay || 0));
+    } catch (e) { /* 音频失败不影响游戏 */ }
+  }
+  var SFX = {
+    chip: function () { tone({ freq:900, dur:0.045, type:'square', vol:0.022 }); tone({ freq:1350, dur:0.045, type:'square', vol:0.018, delay:0.05 }); },
+    roll: function () { noise({ dur:0.12, vol:0.05, freq:850 }); tone({ freq:240, dur:0.07, type:'triangle', vol:0.025 }); },
+    settle: function () { noise({ dur:0.07, vol:0.045, freq:1100 }); tone({ freq:620, dur:0.08, type:'triangle', vol:0.035 }); },
+    win: function () { [523.25, 659.25, 783.99].forEach(function (f, i) { tone({ freq:f, dur:0.22, type:'triangle', vol:0.05, delay:i * 0.09 }); }); },
+    jackpot: function () { [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone({ freq:f, dur:0.3, type:'triangle', vol:0.055, delay:i * 0.1 }); }); },
+    lose: function () { tone({ freq:196, dur:0.35, type:'sine', vol:0.05, glide:120 }); },
+    push: function () { tone({ freq:392, dur:0.16, type:'sine', vol:0.04 }); }
+  };
+  function sfx(name) { try { if (SFX[name]) SFX[name](); } catch (e) { /* 音频失败不影响游戏 */ } }
+
+  /* ================= 随机与骰面 ================= */
+  function randomDie() { return 1 + Math.floor(Math.random() * 6); }
+  function randomDice() { return [randomDie(), randomDie(), randomDie()]; }
+  function isTriple(dice) { return dice[0] > 0 && dice[0] === dice[1] && dice[1] === dice[2]; }
+  function sumDice(dice) { return dice[0] + dice[1] + dice[2]; }
+  function largestChip(amount) {
+    for (var i = DENOMS.length - 1; i >= 0; i--) if (DENOMS[i] <= amount) return DENOMS[i];
+    return 0;
+  }
+
+  function dieHTML(value) {
+    var html = '';
+    if (!value) {
+      html = '<span class="unknown">?</span>';
+      return '<div class="die" role="img" aria-label="待掷骰子">' + html + '</div>';
+    }
+    var cls = 'die' + ((value === 1 || value === 4) ? ' red' : '');
+    var pts = PIP_POS[value] || [];
+    for (var i = 0; i < pts.length; i++) {
+      html += '<i class="pip" style="grid-column:' + pts[i][1] + ';grid-row:' + pts[i][0] + '"></i>';
+    }
+    return '<div class="' + cls + '" role="img" aria-label="' + value + ' 点">' + html + '</div>';
+  }
+  function diceRowHTML(dice) {
+    return dieHTML(dice[0]) + dieHTML(dice[1]) + dieHTML(dice[2]);
+  }
+
+  /* ================= 界面渲染 ================= */
+  function buildChips() {
+    var html = '';
+    for (var i = 0; i < DENOMS.length; i++) {
+      var v = DENOMS[i], st = CHIP_STYLE[v];
+      html += '<button class="chip-btn" type="button" data-chip="' + v + '" aria-label="押注 ' + v + ' 筹码">' +
+        '<span class="chip" style="--c-face:' + st.face + ';--c-edge:' + st.edge + ';--c-text:' + st.text + '"><b>' + v + '</b></span></button>';
+    }
+    els.chipRack.innerHTML = html;
+  }
+
+  function renderDice() {
+    els.dealerDice.innerHTML = diceRowHTML(S.dealerDice);
+    els.playerDice.innerHTML = diceRowHTML(S.playerDice);
+    els.dealerDice.classList.toggle('rolling', S.phase === 'rolling');
+    els.playerDice.classList.toggle('rolling', S.phase === 'rolling');
+    var dSum = sumDice(S.dealerDice), pSum = sumDice(S.playerDice);
+    els.dealerTotal.textContent = S.dealerDice[0] ? String(dSum) : '—';
+    els.playerTotal.textContent = S.playerDice[0] ? String(pSum) : '—';
+  }
+
+  function renderVerdict() {
+    var v = S.verdict;
+    els.verdict.className = 'verdict' + (v ? ' show ' + v.cls : '');
+    els.verdictTitle.textContent = v ? v.title : '';
+    els.verdictSub.textContent = v ? v.sub : '';
+    els.vsSeal.className = 'vs-seal' + (v ? ' ' + v.vs : '');
+    els.vsSeal.textContent = v ? (v.vs === 'win' ? 'W' : v.vs === 'lose' ? 'L' : 'T') : 'VS';
+  }
+
+  function render() {
+    var canRoll = !S.busy && S.bet > 0 && S.bet <= S.wallet && S.wallet >= DENOMS[0];
+    els.wallet.textContent = fmt(S.wallet);
+    els.hudBet.textContent = fmt(S.bet);
+    els.streak.textContent = fmt(S.stats.streak);
+    els.betAmount.textContent = fmt(S.bet);
+
+    renderDice();
+    renderVerdict();
+
+    els.rollBtn.disabled = !canRoll;
+    els.rollBtn.textContent = S.busy ? '摇骰中…' : (S.phase === 'done' ? '再来一局' : '掷骰开局');
+    els.clearBet.disabled = S.busy || S.bet <= 0;
+
+    var chips = els.chipRack.querySelectorAll('.chip-btn');
+    for (var i = 0; i < chips.length; i++) {
+      var val = parseInt(chips[i].getAttribute('data-chip'), 10);
+      chips[i].disabled = S.busy || (S.bet + val > S.wallet);
+    }
+
+    if (S.phase === 'rolling') els.roundCopy.textContent = '骰子正在翻滚…';
+    else if (S.phase === 'done') els.roundCopy.textContent = '本局结束 · 可再来一局';
+    else if (S.bet <= 0) els.roundCopy.textContent = '先选筹码 · 再掷骰';
+    else if (S.wallet < DENOMS[0]) els.roundCopy.textContent = '领取体验筹码';
+    else if (S.bet > S.wallet) els.roundCopy.textContent = '请调整下注';
+    else els.roundCopy.textContent = '押上筹码 · 掷出幸运';
+
+    els.topUpBtn.hidden = !(S.wallet < DENOMS[0] && S.phase !== 'rolling');
+
+    els.statRounds.textContent = fmt(S.stats.rounds);
+    els.statWin.textContent = S.stats.rounds > 0 ? ((S.stats.wins / S.stats.rounds) * 100).toFixed(1) + '%' : '—';
+    els.statBest.textContent = S.stats.maxWin > 0 ? '+' + fmt(S.stats.maxWin) : '0';
+    els.statNet.textContent = sign(S.stats.net);
+    els.statNet.className = S.stats.net > 0 ? 'pos' : (S.stats.net < 0 ? 'neg' : '');
+  }
+
+  function toast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove('show'); }, 2200);
+  }
+
+  /* ================= 下注 ================= */
+  function resetTableForBet() {
+    if (S.phase !== 'done') return;
+    S.phase = 'idle';
+    S.verdict = null;
+    S.playerDice = [0, 0, 0];
+    S.dealerDice = [0, 0, 0];
+  }
+  function addChip(value) {
+    if (S.busy) return false;
+    var v = parseInt(value, 10);
+    if (DENOMS.indexOf(v) < 0) return false;
+    if (S.bet + v > S.wallet) { toast('筹码不足，不能再加了'); return false; }
+    resetTableForBet();
+    S.bet += v;
+    sfx('chip');
+    save();
+    render();
+    return true;
+  }
+  function clearBet() {
+    if (S.busy) return;
+    resetTableForBet();
+    S.bet = 0;
+    sfx('chip');
+    save();
+    render();
+  }
+  function topUp() {
+    if (S.busy) return;
+    resetTableForBet();
+    S.wallet += 500;
+    if (S.bet <= 0) S.bet = Math.min(25, S.wallet);
+    sfx('chip');
+    save();
+    render();
+    toast('已领取 500 体验筹码');
+  }
+
+  /* ================= 掷骰与结算 ================= */
+  function rollDice() {
+    if (S.busy || S.phase === 'rolling') return false;
+    if (S.wallet < DENOMS[0]) { toast('筹码见底了，请先领取 500 体验筹码'); render(); return false; }
+    if (S.bet <= 0) { toast('请先选择筹码下注'); return false; }
+    if (S.bet > S.wallet) { toast('押注超过了可用筹码，请调整下注'); return false; }
+
+    S.busy = true;
+    S.phase = 'rolling';
+    S.verdict = null;
+    S.playerDice = [0, 0, 0];
+    S.dealerDice = [0, 0, 0];
+    var planned = nextDice;
+    nextDice = null;
+    sfx('roll');
+    render();
+
+    var ticks = 0;
+    clearInterval(rollTimer);
+    rollTimer = setInterval(function () {
+      ticks++;
+      // 翻滚时只做视觉提示，真正结果在落定时一次性生成。
+      els.dealerDice.innerHTML = diceRowHTML(randomDice());
+      els.playerDice.innerHTML = diceRowHTML(randomDice());
+      if (ticks % 4 === 0) sfx('roll');
+    }, 75);
+
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { }
+    var duration = reduce ? 260 : 900;
+    clearTimeout(endTimer);
+    endTimer = setTimeout(function () {
+      clearInterval(rollTimer);
+      var p = planned ? planned.player.slice() : randomDice();
+      var d = planned ? planned.dealer.slice() : randomDice();
+      settle(p, d);
+    }, duration);
+    return true;
+  }
+
+  function settle(playerDice, dealerDice) {
+    S.playerDice = playerDice.slice();
+    S.dealerDice = dealerDice.slice();
+    S.busy = false;
+    S.phase = 'done';
+    var pSum = sumDice(S.playerDice), dSum = sumDice(S.dealerDice);
+    var pTriple = isTriple(S.playerDice), dTriple = isTriple(S.dealerDice);
+    var win = pSum > dSum, lose = pSum < dSum;
+    var s = S.stats;
+    s.rounds++;
+    if (win) {
+      S.wallet += S.bet;
+      s.wins++;
+      s.net += S.bet;
+      s.maxWin = Math.max(s.maxWin, S.bet);
+      s.streak++;
+      s.bestStreak = Math.max(s.bestStreak, s.streak);
+      var bonus = (pTriple ? ' · 豹子' : '');
+      S.verdict = { cls:(pTriple ? 'win triple' : 'win'), vs:'win', title:pTriple ? '豹子 · 你赢了！' : '你赢了', sub:'+' + fmt(S.bet) + ' 筹码' + bonus };
+      sfx('settle');
+      sfx(pTriple ? 'jackpot' : 'win');
+    } else if (lose) {
+      S.wallet -= S.bet;
+      s.losses++;
+      s.net -= S.bet;
+      s.streak = 0;
+      var extra = (dTriple ? ' · 庄家豹子' : '');
+      S.verdict = { cls:'lose', vs:'lose', title:'庄家胜', sub:'−' + fmt(S.bet) + ' 筹码' + extra };
+      sfx('settle');
+      sfx('lose');
+      if (S.bet > S.wallet) S.bet = largestChip(S.wallet);
+    } else {
+      s.ties++;
+      S.verdict = { cls:'push', vs:'push', title:'平局', sub:'押注退回' + (pTriple ? ' · 双方豹子' : '') };
+      sfx('settle');
+      sfx('push');
+    }
+    save();
+    render();
+  }
+
+  /* ================= 规则与设置 ================= */
+  function toggleSound() {
+    S.sound = !S.sound;
+    document.body.classList.toggle('muted', !S.sound);
+    if (S.sound) sfx('chip');
+    save();
+    postSuiteState();
+  }
+  function postSuiteState() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ ns:'vegas-suite', type:'state', game:'highlow', sound:S.sound }, '*');
+      }
+    } catch (e) { /* 独立打开时无需通知宿主 */ }
+  }
+  function openRules() {
+    els.rulesModal.hidden = false;
+    try { els.closeRules.focus(); } catch (e) { }
+  }
+  function closeRules() {
+    els.rulesModal.hidden = true;
+  }
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!els.rulesModal.hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); closeRules(); }
+      return;
+    }
+    var k = e.key;
+    if (k === 'r' || k === 'R') { e.preventDefault(); rollDice(); }
+    else if (k === 'c' || k === 'C') { e.preventDefault(); clearBet(); }
+    else if (k === '1' || k === '2' || k === '3' || k === '4') {
+      e.preventDefault();
+      var idx = parseInt(k, 10) - 1;
+      addChip(DENOMS[idx]);
+    }
+  }
+
+  /* ================= 初始化 ================= */
+  function init() {
+    els.wallet = byId('wallet');
+    els.hudBet = byId('hudBet');
+    els.streak = byId('streak');
+    els.dealerDice = byId('dealerDice');
+    els.playerDice = byId('playerDice');
+    els.dealerTotal = byId('dealerTotal');
+    els.playerTotal = byId('playerTotal');
+    els.vsSeal = byId('vsSeal');
+    els.roundCopy = byId('roundCopy');
+    els.verdict = byId('verdict');
+    els.verdictTitle = byId('verdictTitle');
+    els.verdictSub = byId('verdictSub');
+    els.chipRack = byId('chipRack');
+    els.betAmount = byId('betAmount');
+    els.clearBet = byId('clearBet');
+    els.rollBtn = byId('rollBtn');
+    els.topUpBtn = byId('topUpBtn');
+    els.statRounds = byId('statRounds');
+    els.statWin = byId('statWin');
+    els.statBest = byId('statBest');
+    els.statNet = byId('statNet');
+    els.rulesModal = byId('rulesModal');
+    els.closeRules = byId('closeRules');
+    els.okRules = byId('okRules');
+    els.toast = byId('toast');
+
+    load();
+    document.body.classList.toggle('muted', !S.sound);
+    buildChips();
+
+    els.chipRack.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.chip-btn') : null;
+      if (btn) addChip(btn.getAttribute('data-chip'));
+    });
+    els.clearBet.addEventListener('click', clearBet);
+    els.rollBtn.addEventListener('click', rollDice);
+    els.topUpBtn.addEventListener('click', topUp);
+
+    var soundBtns = document.querySelectorAll('.sound-toggle');
+    for (var i = 0; i < soundBtns.length; i++) soundBtns[i].addEventListener('click', toggleSound);
+    var rulesBtns = document.querySelectorAll('.rules-open');
+    for (var j = 0; j < rulesBtns.length; j++) rulesBtns[j].addEventListener('click', openRules);
+    els.closeRules.addEventListener('click', closeRules);
+    els.okRules.addEventListener('click', closeRules);
+    els.rulesModal.addEventListener('click', function (e) { if (e.target === els.rulesModal) closeRules(); });
+    document.addEventListener('keydown', onKey);
+
+    render();
+    postSuiteState();
+  }
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.ns !== 'vegas-suite') return;
+    if (d.cmd === 'toggle-sound') { toggleSound(); }
+    else if (d.cmd === 'open-rules') { openRules(); }
+    else if (d.cmd === 'relayout') { try { window.dispatchEvent(new Event('resize')); } catch (err) { } }
+  });
+
+  /* 供自动化回归使用：不影响正常游玩。 */
+  window.__highlow = {
+    getState: function () {
+      return {
+        wallet:S.wallet, bet:S.bet, phase:S.phase, busy:S.busy,
+        playerDice:S.playerDice.slice(), dealerDice:S.dealerDice.slice(),
+        verdict:S.verdict ? { cls:S.verdict.cls, title:S.verdict.title, sub:S.verdict.sub } : null,
+        stats:JSON.parse(JSON.stringify(S.stats))
+      };
+    },
+    setNext: function (player, dealer) {
+      var valid = function (a) { return Array.isArray(a) && a.length === 3 && a.every(function (v) { return v >= 1 && v <= 6 && Math.floor(v) === v; }); };
+      if (!valid(player) || !valid(dealer)) throw new Error('骰面必须是三枚 1–6 的整数');
+      nextDice = { player:player.slice(), dealer:dealer.slice() };
+      return true;
+    },
+    roll: rollDice,
+    addChip: addChip,
+    clearBet: clearBet,
+    topUp: topUp
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

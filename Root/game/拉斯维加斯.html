@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05100c">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="拉斯维加斯牌房：一间牌房，三张牌桌——黑杰克、比大小、斗地主。完全离线的牌房入口，三桌随时切换。">
+<title>LAS VEGAS · 拉斯维加斯</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d231b'/%3E%3Cpath d='M12 3.2c-.8 1.5-2 2.8-3.3 4C7 8.7 5.6 10.2 5.6 12c0 1.9 1.5 3.4 3.4 3.4.9 0 1.8-.4 2.4-1.1-.2 2-1 3.6-2.4 5h6c-1.4-1.4-2.2-3-2.4-5 .6.7 1.5 1.1 2.4 1.1 1.9 0 3.4-1.5 3.4-3.4 0-1.8-1.4-3.3-3.1-4.8-1.3-1.2-2.5-2.5-3.3-4z' fill='%23e8c87a'/%3E%3C/svg%3E">
+<style>
+/* ============ 拉斯维加斯 · 共用设计变量 ============ */
+:root{
+  --bg:#050f0b;
+  --felt-1:#17684b;
+  --felt-2:#0d4632;
+  --felt-3:#072a1e;
+  --gold:#e8c87a;
+  --gold-bright:#f8e5b2;
+  --gold-deep:#a97f37;
+  --ink:#f4efe2;
+  --muted:#8fa79b;
+  --line:rgba(232,200,122,.16);
+  --red:#b3251c;
+  --ok:#7dd6a8;
+  --bad:#e0736a;
+  --jade:#9fd8c8;
+  --font-body:"Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  --font-display:"Bodoni MT","Didot","Playfair Display",Georgia,"Times New Roman",serif;
+  --font-num:"Bahnschrift","DIN Alternate","Segoe UI",sans-serif;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(1100px 720px at 50% -12%, #11402f 0%, transparent 62%),
+    radial-gradient(900px 620px at 108% 108%, rgba(232,200,122,.06), transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  overflow:hidden;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+button{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+::selection{background:rgba(232,200,122,.28)}
+#suiteApp{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;overflow:hidden}
+
+/* ============ 牌房顶栏与切换 ============ */
+.bar{
+  display:flex;align-items:center;gap:14px;flex:0 0 auto;
+  width:100%;max-width:1240px;margin:0 auto;
+  padding:16px clamp(14px,4vw,40px) 8px;position:relative;z-index:2;
+}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:0 0 auto}
+.brand-home{
+  appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:0 0 auto;
+  padding:0;margin:0;border:0;border-radius:50%;background:none;cursor:pointer;
+}
+.brand-mark{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  color:var(--gold);border:1px solid rgba(232,200,122,.4);
+  background:radial-gradient(circle at 35% 30%, rgba(232,200,122,.18), rgba(232,200,122,.02));
+  box-shadow:inset 0 0 12px rgba(232,200,122,.12);
+  transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.brand-home:hover .brand-mark{border-color:rgba(232,200,122,.7);box-shadow:inset 0 0 14px rgba(232,200,122,.2),0 0 18px rgba(232,200,122,.12)}
+.brand-home:active .brand-mark{transform:scale(.95)}
+.brand-text{font-family:var(--font-display);letter-spacing:.16em;font-size:15px;color:var(--gold-bright);white-space:nowrap}
+.brand-text i{font-style:normal;color:var(--gold-deep);margin-left:2px;letter-spacing:.08em}
+.offline-badge{
+  display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;
+  font-size:10px;letter-spacing:.16em;color:rgba(159,216,200,.9);
+  border:1px solid rgba(159,216,200,.25);background:rgba(159,216,200,.06);white-space:nowrap;
+}
+.offline-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ok);box-shadow:0 0 7px rgba(125,214,168,.9)}
+.suite-tabs{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(0,0,0,.25);flex:0 0 auto;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.22);
+}
+.suite-tab{
+  appearance:none;-webkit-appearance:none;border:0;background:none;margin:0;
+  height:30px;padding:0 13px;border-radius:999px;cursor:pointer;
+  color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.08em;line-height:1;
+  white-space:nowrap;transition:color .2s,background .2s,box-shadow .2s;
+}
+.suite-tab:hover{color:var(--ink)}
+.suite-tab.on{
+  color:#221806;background:linear-gradient(180deg,#f6e3b0,#dcb96c);
+  box-shadow:0 4px 12px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.5);
+}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.suite-motto{margin-left:auto;font-size:10px;letter-spacing:.24em;color:rgba(143,167,155,.55);white-space:nowrap}
+.icon-btn{
+  width:40px;height:40px;flex:0 0 auto;display:grid;place-items:center;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,255,255,.02);color:var(--muted);
+  cursor:pointer;transition:color .2s,border-color .2s,background .2s,transform .2s;
+}
+.icon-btn:hover{color:var(--gold);border-color:rgba(232,200,122,.45);background:rgba(232,200,122,.06)}
+.icon-btn:active{transform:scale(.95)}
+.icon-btn svg{width:18px;height:18px}
+.icon-btn .ico-off{display:none}
+.icon-btn.is-muted .ico-on{display:none}
+.icon-btn.is-muted .ico-off{display:block}
+
+/* ============ 牌房首页 ============ */
+.hub-view{
+  flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;
+  padding:0 clamp(14px,3.5vw,32px) 36px;
+  scrollbar-width:thin;scrollbar-color:rgba(232,200,122,.26) transparent;
+}
+.hub-inner{width:100%;max-width:1080px;margin:0 auto}
+.hero{position:relative;text-align:center;padding:clamp(14px,3vh,32px) 0 0}
+.hero-mark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);
+  width:min(46vw,370px);height:min(46vw,370px);pointer-events:none;
+  fill:var(--gold);opacity:.055;
+}
+.eyebrow{
+  margin:0 0 10px;font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;
+  color:var(--gold);opacity:.85;padding-left:.42em;
+}
+.wordmark{
+  margin:0;font-family:var(--font-display);font-weight:400;
+  font-size:clamp(42px,8.2vw,88px);line-height:.93;letter-spacing:.09em;
+  padding-left:.09em;white-space:nowrap;
+  background:linear-gradient(178deg,#fff8e2 2%,#f0d79b 34%,#c39a4e 58%,#f7e6b8 86%,#a97f37 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 14px 34px rgba(232,200,122,.16));
+}
+.hero-sub{
+  margin:12px 0 0;font-size:clamp(12px,1.5vw,14px);letter-spacing:.46em;
+  color:var(--muted);padding-left:.46em;
+}
+.hero-desc{margin:15px auto 0;max-width:560px;font-size:13.5px;line-height:1.85;color:var(--muted)}
+.hero-desc b{color:rgba(244,239,226,.9);font-weight:500}
+.section-head{display:flex;align-items:baseline;gap:12px;margin:30px 0 12px}
+.section-head h2{
+  margin:0;font-size:11px;letter-spacing:.28em;color:var(--gold);font-weight:600;white-space:nowrap;
+}
+.section-head span{font-size:11px;color:rgba(143,167,155,.65);letter-spacing:.06em}
+
+/* ============ 三张牌桌入口 ============ */
+.venue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.venue-card{
+  position:relative;display:flex;flex-direction:column;min-width:0;
+  padding:22px 22px 20px;border-radius:var(--radius);
+  border:1px solid rgba(232,200,122,.2);
+  background:linear-gradient(180deg, rgba(22,54,42,.8), rgba(7,20,15,.94));
+  box-shadow:0 22px 50px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);
+  overflow:hidden;isolation:isolate;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,box-shadow .28s;
+}
+.venue-card::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(460px 200px at 50% -18%, rgba(232,200,122,.18), transparent 70%);
+  opacity:.55;transition:opacity .3s;
+}
+.venue-card::after{
+  content:"";position:absolute;left:0;top:0;width:100%;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(248,229,178,.75),transparent);opacity:.65;
+}
+.venue-card:hover{transform:translateY(-5px);border-color:rgba(232,200,122,.44);box-shadow:0 32px 70px rgba(0,0,0,.5),0 0 0 1px rgba(232,200,122,.08)}
+.venue-card:hover::before{opacity:1}
+.venue-crest{
+  width:54px;height:54px;border-radius:15px;display:grid;place-items:center;flex:0 0 auto;
+  margin-bottom:15px;color:var(--gold-bright);
+  border:1px solid rgba(232,200,122,.3);
+  background:radial-gradient(circle at 32% 26%, rgba(232,200,122,.22), rgba(232,200,122,.025));
+  box-shadow:inset 0 0 16px rgba(232,200,122,.12), 0 10px 22px rgba(0,0,0,.24);
+}
+.venue-crest svg{width:28px;height:28px}
+.tc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tc-top h3{margin:0;font-size:19px;font-weight:600;letter-spacing:.06em;color:var(--ink);white-space:nowrap}
+.tc-en{margin-left:8px;font-family:var(--font-display);font-size:10px;letter-spacing:.22em;color:var(--gold-deep);vertical-align:2px;white-space:nowrap}
+.tag{
+  flex:0 0 auto;font-size:9.5px;letter-spacing:.12em;padding:4px 9px;border-radius:999px;
+  color:var(--gold);border:1px solid rgba(232,200,122,.3);background:rgba(232,200,122,.07);white-space:nowrap;
+}
+.venue-desc{margin:10px 0 0;font-size:12.5px;color:var(--muted);line-height:1.8;min-height:67px}
+.venue-meta{list-style:none;margin:16px 0 18px;padding:0;border-top:1px solid rgba(255,255,255,.07)}
+.venue-meta li{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 0;
+  border-bottom:1px solid rgba(255,255,255,.055);font-size:11.5px;color:var(--muted);
+}
+.venue-meta li span{white-space:nowrap;letter-spacing:.08em}
+.venue-meta li b{color:rgba(244,239,226,.9);font-weight:500;font-family:var(--font-num);letter-spacing:.02em;text-align:right}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  height:48px;padding:0 20px;border-radius:12px;border:1px solid transparent;
+  font-weight:600;font-size:14.5px;letter-spacing:.06em;cursor:pointer;user-select:none;
+  transition:transform .18s,box-shadow .18s,background .18s,color .18s,filter .18s;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{
+  background:linear-gradient(180deg,#f6e3b0,#dcb96c 45%,#b98f43);color:#221806;
+  box-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.55);
+}
+.btn-primary:hover{filter:brightness(1.06);box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 26px rgba(232,200,122,.18),inset 0 1px 0 rgba(255,255,255,.6)}
+.venue-card .btn{width:100%;margin-top:auto}
+.lobby-foot{
+  margin:24px 0 0;text-align:center;font-size:10.5px;letter-spacing:.1em;
+  color:rgba(143,167,155,.55);line-height:2;
+}
+
+/* ============ 牌桌容器 ============ */
+.venue-view{position:relative;flex:1;min-height:0;width:100%;overflow:hidden;background:var(--bg)}
+.venue-frame{
+  position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:var(--bg);
+  visibility:hidden;opacity:0;pointer-events:none;z-index:1;
+  transition:opacity .22s ease;
+}
+.venue-frame.active{visibility:visible;opacity:1;pointer-events:auto;z-index:2}
+.venue-loading{
+  position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;gap:9px;
+  background:var(--bg);color:var(--gold);font-size:12px;letter-spacing:.16em;
+  opacity:0;pointer-events:none;transition:opacity .18s;
+}
+.venue-loading.show{opacity:1}
+.venue-loading .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 9px rgba(232,200,122,.8);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ============ 响应式 ============ */
+@media (max-width: 900px){
+  .venue-grid{grid-template-columns:1fr;max-width:460px;margin:0 auto}
+  .venue-desc{min-height:0}
+  .venue-card{padding:20px 20px 18px}
+}
+@media (max-width: 720px){
+  .bar{padding:10px 12px 2px;gap:8px}
+  .brand-text,.offline-badge,.suite-motto{display:none}
+  .brand-mark{width:32px;height:32px}
+  .suite-tabs{padding:2px;gap:1px}
+  .suite-tab{height:28px;padding:0 9px;font-size:11px;letter-spacing:.03em}
+  .bar-right{gap:6px}
+  .icon-btn{width:37px;height:37px;border-radius:11px}
+  .hub-view{padding:0 12px 28px}
+  .hero{padding-top:14px}
+  .hero-mark{width:78vw;height:78vw}
+  .eyebrow{font-size:9.5px;letter-spacing:.34em;margin-bottom:8px}
+  .wordmark{font-size:clamp(34px,10.4vw,62px);letter-spacing:.08em;padding-left:.08em}
+  .hero-sub{font-size:11px;letter-spacing:.3em;padding-left:.3em;margin-top:9px}
+  .hero-desc{font-size:12px;line-height:1.75;margin-top:10px}
+  .hero-desc br{display:none}
+  .section-head{margin:22px 0 10px;gap:8px;flex-wrap:wrap}
+  .section-head h2{font-size:10px}
+  .section-head span{font-size:10px}
+  .venue-card{padding:18px 18px 16px;border-radius:18px}
+  .venue-crest{width:46px;height:46px;border-radius:13px;margin-bottom:12px}
+  .venue-crest svg{width:24px;height:24px}
+  .tc-top h3{font-size:18px}
+  .venue-desc{font-size:12px;line-height:1.7;margin-top:8px}
+  .venue-meta{margin:12px 0 14px}
+  .venue-meta li{padding:7px 0;font-size:11px}
+  .lobby-foot{font-size:9.5px;margin-top:18px}
+}
+@media (max-width: 370px){
+  .bar{gap:6px;padding-left:9px;padding-right:9px}
+  .brand-mark{width:29px;height:29px}
+  .suite-tab{padding:0 7px;font-size:10.5px}
+  .icon-btn{width:34px;height:34px}
+  .wordmark{font-size:34px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms!important;animation-iteration-count:1!important;
+    transition-duration:.001ms!important;scroll-behavior:auto!important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="suiteApp">
+  <header class="bar suite-bar">
+    <div class="brand">
+      <button class="brand-home" id="homeBtn" type="button" aria-label="返回拉斯维加斯牌房" title="返回牌房">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
+        </span>
+      </button>
+      <span class="brand-text">LAS VEGAS <i id="brandSuffix"></i></span>
+      <span class="offline-badge">离线牌房</span>
+    </div>
+
+    <nav class="suite-tabs" id="suiteTabs" aria-label="拉斯维加斯牌桌">
+      <button class="suite-tab" type="button" data-venue="blackjack" aria-pressed="false">黑杰克</button>
+      <button class="suite-tab" type="button" data-venue="highlow" aria-pressed="false">比大小</button>
+      <button class="suite-tab" type="button" data-venue="doudizhu" aria-pressed="false">斗地主</button>
+    </nav>
+
+    <span class="suite-motto" id="suiteMotto">三 桌 一 房</span>
+    <div class="bar-right" id="suiteControls" hidden>
+      <button class="icon-btn suite-sound" id="suiteSoundBtn" type="button" aria-label="音效开关" title="音效">
+        <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3l5 3.7V5.8L7 9.5H4z"/><path d="M16.4 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>
+        <svg class="ico-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3l5 3.7V5.8L7 9.5H4z"/><path d="m16.5 9.5 5 5m0-5-5 5"/></svg>
+      </button>
+      <button class="icon-btn suite-rules" id="suiteRulesBtn" type="button" aria-label="当前牌桌规则说明" title="规则" style="font-family:var(--font-display);font-size:17px">?</button>
+    </div>
+  </header>
+
+  <main id="hubView" class="hub-view">
+    <div class="hub-inner">
+      <section class="hero">
+        <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
+        <p class="eyebrow">Grand Casino · 拉斯维加斯牌房</p>
+        <h1 class="wordmark">LAS VEGAS</h1>
+        <p class="hero-sub">拉 斯 维 加 斯 · 三 桌 一 房</p>
+        <p class="hero-desc">一张牌房通行证，三张各具性格的牌桌。<br><b>黑杰克、骰子比大小、经典斗地主</b>，随时换桌，牌局各自保留。</p>
+      </section>
+
+      <div class="section-head"><h2>选择牌桌</h2><span>三款招牌玩法 · 同一间离线牌房</span></div>
+      <section class="venue-grid" aria-label="选择牌桌">
+        <article class="venue-card" aria-labelledby="venueTitleBj">
+          <div class="venue-crest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3.5" width="11.5" height="15.5" rx="2.2"/><path d="M5 6.3v10.8a2.2 2.2 0 0 0 2.2 2.2h7.2"/><path d="M12.75 6.7 16.5 10.5l-3.75 3.8-3.75-3.8z" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <div class="tc-top"><h3 id="venueTitleBj">黑杰克<span class="tc-en">BLACKJACK</span></h3><span class="tag">经典牌桌</span></div>
+          <p class="venue-desc">皇家牌桌上的 21 点对决。与 AI 或同屏好友共用一个庄家，要牌、停牌、加倍、分牌，刚刚好才是最好。</p>
+          <ul class="venue-meta">
+            <li><span>牌 桌</span><b>新手 · 经典 · 贵宾厅</b></li>
+            <li><span>模 式</span><b>人机对战 / 同屏双人</b></li>
+          </ul>
+          <button class="btn btn-primary" type="button" data-venue="blackjack">入座 · 黑杰克</button>
+        </article>
+
+        <article class="venue-card" aria-labelledby="venueTitleHl">
+          <div class="venue-crest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="8.5" cy="8.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.15" fill="currentColor" stroke="none"/></svg>
+          </div>
+          <div class="tc-top"><h3 id="venueTitleHl">比大小<span class="tc-en">HIGH ROLLER</span></h3><span class="tag">皇家骰桌</span></div>
+          <p class="venue-desc">与庄家各掷三枚骰子，总点数更大的一方带走筹码。押上筹码等骰子落定，豹子同点更添一分好彩头。</p>
+          <ul class="venue-meta">
+            <li><span>玩 法</span><b>三骰对掷 · 豹子标记</b></li>
+            <li><span>记 录</span><b>筹码 / 连胜 / 累计盈亏</b></li>
+          </ul>
+          <button class="btn btn-primary" type="button" data-venue="highlow">入座 · 比大小</button>
+        </article>
+
+        <article class="venue-card" aria-labelledby="venueTitleDdz">
+          <div class="venue-crest" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17h16M5 17l-1.5-8 5 3L12 5l3.5 7 5-3L19 17H5z"/><path d="M6.5 20h11"/></svg>
+          </div>
+          <div class="tc-top"><h3 id="venueTitleDdz">斗地主<span class="tc-en">DOU DIZHU</span></h3><span class="tag">经典三人局</span></div>
+          <p class="venue-desc">两位 AI 牌友阿岚与老K同桌竞技。叫地主、看底牌、组合牌型、斗倍数，用一手好牌把积分收入囊中。</p>
+          <ul class="venue-meta">
+            <li><span>牌 友</span><b>阿岚 / 老K（AI）</b></li>
+            <li><span>牌 型</span><b>14 种 · 炸弹 / 春天翻倍</b></li>
+          </ul>
+          <button class="btn btn-primary" type="button" data-venue="doudizhu">入座 · 斗地主</button>
+        </article>
+      </section>
+
+      <p class="lobby-foot">
+        一张牌房通行证 · 三张牌桌共用一套拉斯维加斯视觉<br>
+        完全离线运行 · 无任何网络请求 · 每桌进度分别保存在本机
+      </p>
+    </div>
+  </main>
+
+  <section id="venueView" class="venue-view" aria-label="当前牌桌" hidden>
+    <div class="venue-loading" id="venueLoading" role="status" aria-live="polite"><span class="dot"></span><span id="venueLoadingText">正在铺开牌桌…</span></div>
+    <iframe class="venue-frame" id="frame-blackjack" data-venue="blackjack" data-src="vegas/黑杰克.html?embed=vegas" title="黑杰克牌桌" allow="autoplay" tabindex="-1"></iframe>
+    <iframe class="venue-frame" id="frame-highlow" data-venue="highlow" data-src="vegas/比大小.html?embed=vegas" title="比大小骰桌" allow="autoplay" tabindex="-1"></iframe>
+    <iframe class="venue-frame" id="frame-doudizhu" data-venue="doudizhu" data-src="vegas/斗地主.html?embed=vegas" title="斗地主牌桌" allow="autoplay" tabindex="-1"></iframe>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var VENUES = {
+    blackjack: { card:'黑杰克', label:'黑杰克', frame:'frame-blackjack', title:'BLACKJACK · 拉斯维加斯牌房' },
+    highlow:   { card:'比大小', label:'比大小', frame:'frame-highlow',   title:'HIGH ROLLER · 比大小 · 拉斯维加斯牌房' },
+    doudizhu:  { card:'斗地主', label:'斗地主', frame:'frame-doudizhu',  title:'DOU DIZHU · 斗地主 · 拉斯维加斯牌房' }
+  };
+  var state = {
+    active: '',
+    srcSet: { blackjack:false, highlow:false, doudizhu:false },
+    ready: { blackjack:false, highlow:false, doudizhu:false },
+    sound: { blackjack:true, highlow:true, doudizhu:true }
+  };
+  var frames = {};
+  var tabs = [];
+
+  var byId = function (id) { return document.getElementById(id); };
+  var hubView, venueView, venueLoading, venueLoadingText, controls, motto, brandSuffix, soundBtn, rulesBtn, homeBtn;
+
+  function postTo(name, msg) {
+    var f = frames[name];
+    if (!f || !f.contentWindow) return;
+    try {
+      msg.ns = 'vegas-suite';
+      f.contentWindow.postMessage(msg, '*');
+    } catch (e) { /* 个别直开 file:// 环境下只保留外层界面 */ }
+  }
+  function showLoading(text) {
+    if (text) venueLoadingText.textContent = text;
+    venueLoading.classList.add('show');
+  }
+  function hideLoading() {
+    venueLoading.classList.remove('show');
+  }
+  function updateSoundButton() {
+    if (!state.active) return;
+    var muted = state.sound[state.active] === false;
+    soundBtn.classList.toggle('is-muted', muted);
+    soundBtn.setAttribute('aria-label', muted ? '开启当前牌桌音效' : '关闭当前牌桌音效');
+    soundBtn.title = muted ? '开启音效' : '关闭音效';
+  }
+  function focusActive() {
+    var name = state.active;
+    if (!name || !state.ready[name]) return;
+    var f = frames[name];
+    try { f.focus({ preventScroll:true }); } catch (e) { }
+    try { if (f.contentWindow) f.contentWindow.focus(); } catch (e) { }
+  }
+  function rememberHash(name) {
+    try {
+      var hash = name ? '#venue-' + name : '';
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search + hash);
+      else if (location.hash !== hash) location.hash = hash;
+    } catch (e) { /* file:// 下某些旧内核不允许 replaceState，不影响切换 */ }
+  }
+  function showVenue(name) {
+    if (!name || !VENUES[name]) name = '';
+    state.active = name;
+    var atHome = !name;
+    hubView.hidden = !atHome;
+    venueView.hidden = atHome;
+    controls.hidden = atHome;
+    motto.hidden = !atHome;
+    brandSuffix.textContent = atHome ? '' : '· ' + VENUES[name].label;
+    document.title = atHome ? 'LAS VEGAS · 拉斯维加斯' : VENUES[name].title;
+    rememberHash(name);
+
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-venue') === name;
+      tabs[i].classList.toggle('on', on);
+      tabs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    for (var key in frames) {
+      if (!Object.prototype.hasOwnProperty.call(frames, key)) continue;
+      frames[key].classList.toggle('active', key === name);
+    }
+    if (atHome) { hideLoading(); return; }
+
+    updateSoundButton();
+    var frame = frames[name];
+    if (!state.srcSet[name]) {
+      state.srcSet[name] = true;
+      showLoading('正在铺开' + VENUES[name].card + '牌桌…');
+      frame.src = frame.getAttribute('data-src');
+    } else if (state.ready[name]) {
+      hideLoading();
+      postTo(name, { cmd:'relayout' });
+      setTimeout(focusActive, 40);
+    } else {
+      showLoading('正在铺开' + VENUES[name].card + '牌桌…');
+    }
+  }
+
+  function toggleActiveSound() {
+    var name = state.active;
+    if (!name || !state.ready[name]) return;
+    state.sound[name] = state.sound[name] === false;
+    updateSoundButton();
+    postTo(name, { cmd:'toggle-sound' });
+  }
+  function openActiveRules() {
+    var name = state.active;
+    if (!name || !state.ready[name]) return;
+    postTo(name, { cmd:'open-rules' });
+  }
+
+  function init() {
+    hubView = byId('hubView');
+    venueView = byId('venueView');
+    venueLoading = byId('venueLoading');
+    venueLoadingText = byId('venueLoadingText');
+    controls = byId('suiteControls');
+    motto = byId('suiteMotto');
+    brandSuffix = byId('brandSuffix');
+    soundBtn = byId('suiteSoundBtn');
+    rulesBtn = byId('suiteRulesBtn');
+    homeBtn = byId('homeBtn');
+
+    frames.blackjack = byId('frame-blackjack');
+    frames.highlow = byId('frame-highlow');
+    frames.doudizhu = byId('frame-doudizhu');
+
+    var tabNodes = document.querySelectorAll('.suite-tab');
+    for (var i = 0; i < tabNodes.length; i++) tabs.push(tabNodes[i]);
+    var entries = document.querySelectorAll('[data-venue]');
+    for (var j = 0; j < entries.length; j++) {
+      if (entries[j].classList.contains('venue-frame')) continue;
+      entries[j].addEventListener('click', function () {
+        showVenue(this.getAttribute('data-venue'));
+      });
+    }
+    homeBtn.addEventListener('click', function () { showVenue(''); });
+    soundBtn.addEventListener('click', toggleActiveSound);
+    rulesBtn.addEventListener('click', openActiveRules);
+
+    Object.keys(frames).forEach(function (name) {
+      var frame = frames[name];
+      frame.addEventListener('load', function () {
+        if (!state.srcSet[name]) return;
+        state.ready[name] = true;
+        if (state.active === name) {
+          hideLoading();
+          postTo(name, { cmd:'relayout' });
+          setTimeout(focusActive, 50);
+        }
+      });
+    });
+
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || d.ns !== 'vegas-suite' || d.type !== 'state') return;
+      var from = '';
+      for (var key in frames) {
+        if (Object.prototype.hasOwnProperty.call(frames, key) && frames[key].contentWindow === e.source) { from = key; break; }
+      }
+      if (!from) return;
+      if (typeof d.sound === 'boolean') {
+        state.sound[from] = d.sound;
+        if (state.active === from) updateSoundButton();
+      }
+    });
+    window.addEventListener('hashchange', function () {
+      var wanted = hashVenue();
+      if (wanted !== state.active) showVenue(wanted);
+    });
+
+    var initial = hashVenue();
+    showVenue(initial);
+  }
+
+  function hashVenue() {
+    var m = (location.hash || '').match(/^#venue-(blackjack|highlow|doudizhu)$/);
+    return m ? m[1] : '';
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

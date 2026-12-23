@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05100c">
 <meta name="color-scheme" content="dark">
-<title>BLACKJACK · 21 点</title>
+<title>BLACKJACK · 拉斯维加斯</title>
+<script>try{if(/[?&]embed=vegas(?:&|$)/.test(location.search))document.documentElement.classList.add('embed-vegas');}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d231b'/%3E%3Cpath d='M12 3.2c-.8 1.5-2 2.8-3.3 4C7 8.7 5.6 10.2 5.6 12c0 1.9 1.5 3.4 3.4 3.4.9 0 1.8-.4 2.4-1.1-.2 2-1 3.6-2.4 5h6c-1.4-1.4-2.2-3-2.4-5 .6.7 1.5 1.1 2.4 1.1 1.9 0 3.4-1.5 3.4-3.4 0-1.8-1.4-3.3-3.1-4.8-1.3-1.2-2.5-2.5-3.3-4z' fill='%23e8c87a'/%3E%3C/svg%3E">
 <style>
 /* ============ 设计变量 ============ */
@@ -121,7 +122,7 @@ body.muted .icon-btn .ico-off{display:block}
 }
 .wordmark{
   margin:0;font-family:var(--font-display);font-weight:400;
-  font-size:clamp(44px,9.6vw,96px);line-height:.92;letter-spacing:.1em;
+  font-size:clamp(36px,8.6vw,88px);line-height:.92;letter-spacing:.09em;
   padding-left:.1em;
   background:linear-gradient(178deg,#fff8e2 2%,#f0d79b 34%,#c39a4e 58%,#f7e6b8 86%,#a97f37 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
@@ -565,6 +566,7 @@ body.muted .icon-btn .ico-off{display:block}
 }
 @media (max-width: 720px){
   :root{--cw:clamp(50px,12.8vw,66px)}
+  .wordmark{font-size:clamp(33px,8.8vw,64px);letter-spacing:.07em}
   .bar{padding:10px 12px 2px}
   .brand-text{display:none}
   .offline-badge{display:none}
@@ -620,6 +622,19 @@ body.muted .icon-btn .ico-off{display:block}
     transition-duration:.001ms!important;scroll-behavior:auto!important;
   }
 }
+
+/* ============ 嵌入拉斯维加斯牌房（?embed=vegas） ============ */
+.embed-vegas #lobby .bar{display:none}
+.embed-vegas #lobby .lobby-main{padding-top:14px}
+.embed-vegas #gameScreen .bar{padding-top:6px;padding-bottom:3px;gap:8px}
+.embed-vegas #gameScreen .bar-right{display:none}
+.embed-vegas #gameScreen .table-title span{display:none}
+@media (max-width:720px){
+  .embed-vegas #lobby .lobby-main{padding-top:10px}
+  .embed-vegas #gameScreen .bar{padding:5px 10px 2px;gap:6px}
+  .embed-vegas .score{height:28px}
+  .embed-vegas .back-btn{height:32px;padding:0 9px}
+}
 </style>
 </head>
 <body>
@@ -632,7 +647,7 @@ body.muted .icon-btn .ico-off{display:block}
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
         </span>
-        <span class="brand-text">BLACKJACK <i>21</i></span>
+        <span class="brand-text">LAS VEGAS <i>· BLACKJACK</i></span>
         <span class="offline-badge">离线可玩</span>
       </div>
       <div class="bar-right">
@@ -647,10 +662,10 @@ body.muted .icon-btn .ico-off{display:block}
     <main class="lobby-main">
       <section class="hero">
         <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.1c-.9 1.7-2.2 3.1-3.6 4.4C6.5 8.2 5 9.9 5 12c0 2.2 1.7 3.9 3.8 3.9 1.1 0 2.1-.5 2.8-1.3-.2 2.4-1.1 4.3-2.8 5.9h6.4c-1.7-1.6-2.6-3.5-2.8-5.9.7.8 1.7 1.3 2.8 1.3 2.1 0 3.8-1.7 3.8-3.9 0-2.1-1.5-3.8-3.4-5.5-1.4-1.3-2.7-2.7-3.6-4.4z"/></svg>
-        <p class="eyebrow">Royal Table · 离线牌桌</p>
+        <p class="eyebrow">Royal Table · 拉斯维加斯</p>
         <h1 class="wordmark">BLACKJACK</h1>
         <p class="hero-sub">二 十 一 点</p>
-        <p class="hero-desc">与 AI 过招，或和朋友同屏对坐。<br>在 <b>21 点</b>之前停手，谁更接近，谁赢。</p>
+        <p class="hero-desc">与 AI 过招，或和朋友同屏对坐。<br>在 <b>黑杰克</b>牌桌上，谁更接近 21 点，谁赢。</p>
       </section>
 
       <div class="section-head"><h2>游戏模式</h2><span id="modeHint">选择一种玩法</span></div>
@@ -687,7 +702,7 @@ body.muted .icon-btn .ico-off{display:block}
       <section class="stats" aria-label="生涯战绩">
         <div><span>总 局 数</span><b id="statRounds">0</b></div>
         <div><span>胜 率</span><b id="statWin">—</b></div>
-        <div><span>BLACKJACK</span><b id="statBJ">0</b></div>
+        <div><span>黑 杰 克</span><b id="statBJ">0</b></div>
         <div><span>累计盈亏</span><b id="statNet">0</b></div>
       </section>
 
@@ -820,7 +835,7 @@ body.muted .icon-btn .ico-off{display:block}
       <ul>
         <li>6 副牌（贵宾厅 8 副），剩余不足 25% 自动洗牌。</li>
         <li>庄家 <b>17 点（含软 17）停牌</b>。</li>
-        <li>Blackjack（首两张 A + 10 点牌）赔率 <b>3 : 2</b>。</li>
+        <li>黑杰克（Blackjack，首两张 A + 10 点牌）赔率 <b>3 : 2</b>。</li>
         <li>平局退还本金；本桌不设保险。</li>
         <li>同一局中，净赢筹码更多的一方获胜；相同则本局平手。</li>
       </ul>
@@ -882,7 +897,8 @@ body.muted .icon-btn .ico-off{display:block}
     normal: '标准：AI 严格按基本策略行动，不会主动送分。',
     hard: '高手：AI 按基本策略行动，会记牌并在有利时加倍下注。'
   };
-  var SAVE_KEY = 'bj21.v2';
+  var SAVE_KEY = 'vegas.blackjack.v1';
+  var LEGACY_SAVE_KEY = 'bj21.v2';
 
   var $ = function (s) { return document.querySelector(s); };
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
@@ -921,7 +937,7 @@ body.muted .icon-btn .ico-off{display:block}
   /* ================= 存档 ================= */
   function load() {
     try {
-      var raw = localStorage.getItem(SAVE_KEY);
+      var raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem(LEGACY_SAVE_KEY);
       if (!raw) return;
       var d = JSON.parse(raw);
       if (Array.isArray(d.wallets)) {
@@ -2028,6 +2044,14 @@ body.muted .icon-btn .ico-off{display:block}
     document.body.classList.toggle('muted', !S.sound);
     save();
     if (S.sound) sfx('chip');
+    postSuiteState();
+  }
+  function postSuiteState() {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ ns:'vegas-suite', type:'state', game:'blackjack', sound:S.sound }, '*');
+      }
+    } catch (e) { /* 独立打开时无需通知宿主 */ }
   }
 
   function openRules() {
@@ -2184,7 +2208,16 @@ body.muted .icon-btn .ico-off{display:block}
       var t = TABLES.filter(function (x) { return x.id === m[1]; })[0];
       if (t && S.wallets[0] >= t.min) enterTable(m[1]);
     }
+    postSuiteState();
   }
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.ns !== 'vegas-suite') return;
+    if (d.cmd === 'toggle-sound') { toggleSound(); }
+    else if (d.cmd === 'open-rules') { openRules(); }
+    else if (d.cmd === 'relayout') { try { window.dispatchEvent(new Event('resize')); } catch (err) { } }
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
