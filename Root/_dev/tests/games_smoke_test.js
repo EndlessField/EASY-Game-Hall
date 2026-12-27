@@ -214,6 +214,8 @@ const EXPECT = {
     if (!st || st.phase !== 'bidding') return '没有进入叫地主阶段';
     if (st.hands.some(h => h.length !== 17) || st.bottom.length !== 3) return '发牌不是 17×3 + 3 张底牌';
     if (new Set(st.hands.flat().concat(st.bottom)).size !== 54) return '54 张牌有重复或缺失';
+    if (!Array.isArray(api.getRoster()) || api.getRoster().length !== 8) return '八位性格牌友未建立';
+    if (!st.ai || st.ai[1].title !== '狂攻派' || st.ai[2].title !== '保守派') return '自动轮换首局牌友/流派不正确';
     const pair = api.classify(['c0_0', 'c0_1']);
     const rocket = api.classify(['j13', 'j14']);
     if (!pair || pair.type !== 'pair' || !rocket || rocket.type !== 'rocket') return '基础牌型识别失败';

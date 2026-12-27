@@ -914,7 +914,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg-canvas);color
    ------------------------------------------------------------------------- */
 (function () {
   try {
-    var PAGE = 'v3.6.4';
+    var PAGE = 'v3.6.6';
     var HK = 'cf_ver_hops';
     var norm = function (s) { return String(s || '').replace(/^v/, ''); };
     var loc = window.location;
@@ -2617,6 +2617,21 @@ function circleSeg(px, py, r, ax, ay, bx, by) {
   }
   return null;
 }
+// 线段起点→终点与"单位命中圈"的首次相交参数 t∈[0,1]; 不相交返回 -1。
+// 给子弹的"沿弹道最早交点"排序用(旧实现按 units 数组顺序取首个, 不是最近的)。
+function segCircleT(px, py, dx, dy, cx, cy, r) {
+  const fx = px - cx, fy = py - cy;
+  const c = fx * fx + fy * fy - r * r;
+  if (c <= 0) return 0;                 // 起点已在圆内
+  const a = dx * dx + dy * dy;
+  if (a < 1e-12) return -1;
+  const b = fx * dx + fy * dy;
+  if (b >= 0) return -1;                // 正在远离圆心
+  const disc = b * b - a * c;
+  if (disc < 0) return -1;
+  const t = (-b - Math.sqrt(disc)) / a;
+  return t >= 0 && t <= 1 ? t : -1;
+}
 function circleRect(px, py, r, rc) {
   const cx2 = clamp(px, rc.x, rc.x + rc.w), cy2 = clamp(py, rc.y, rc.y + rc.h);
   const dx2 = px - cx2, dy2 = py - cy2;
@@ -3872,7 +3887,7 @@ function makeUnit(team, kind, x, y, weapon, o) {
   const u = {
     id: unitId++, team, kind, x, y, face: o.face || 0, r: 11,
     hp: o.hp, maxHp: o.hp, speed: o.speed, weapon,
-    dead: false, down: false, bleed: 0, lastHitT: -99, speedMul: 1,   // down=倒地可救援(仅红方机器人)
+    dead: false, down: false, bleed: 0, lastHitT: -99, lastShotT: -99, speedMul: 1,   // down=倒地可救援(仅红方机器人)
     vis: false, ghostT: -99, blind: 0, flashScreen: 0,
     slot: (typeof o.slot === 'number') ? o.slot : -1,   // 红方机器人的选人槽位(0=机A, 1=机B); 其余为 -1
     hitT: 0, muzzle: 0, recoil: 0, vx: 0, vy: 0, kills: 0, corpse: -99, corpseRot: 0, callout: null, hbT: 0, stepT: 0, train: false,
@@ -3883,7 +3898,7 @@ function makeUnit(team, kind, x, y, weapon, o) {
       stuckT: 0, followI: o.followI || 0, lastTarget: null, wait: 0,
       coverPos: null, coverPick: 0, pending: null, path: null, pathI: 0,
       pathGoalX: undefined, pathGoalY: undefined, pathT: -9, flankPos: null, flankT: 0,
-      coverFireT: 0, breachT: 0, retreatPos: null, retreatCd: -99, retreatT: 0, reviveT: 0,
+      coverFireT: 0, breachT: 0, retreatPos: null, retreatCd: -99, retreatT: 0, reviveT: 0, blockedT: -99, laneT: -99,
       cmd: null   // 战术指令: null=跟随玩家 | move/hold/attack(见 战术指令 区)
     }
   };
@@ -4014,6 +4029,7 @@ function initGame() {
   orderMode = false; selMask = 3;   // 新一局: 关闭指令模式, 默认全选
   explGrid.fill(0); visGrid.fill(0);
   lastFogAffN = -1;   // 新一局: 小地图迷雾强制清底全量重绘
+  laneAimStamp = -1; laneAimVal = false;   // 新一局: 玩家枪线判定缓存复位
   now = 0; gameTime = 0; wallT = 0; shake = 0; result = null; resultT = 0; resultShown = false; pendingThrow = null;
   endPending = null; timeScale = 1; hitMarker = null; dmgDir = null;
   lastBoardRank = 0;   // 上一局的榜名不许带进本局结算页(0 = 没进前 N 名 / 不是胜利局)
@@ -4139,16 +4155,20 @@ function fire(u, aimPos) {
   const w = u.weapon;
   // 射速用"积分器"(fireAcc 每帧累加 dt×射速, 攒满 1 即发射):
   // 射击间隔由游戏时间精确决定, 与帧率完全解耦 —— 掉帧/大时间步下射速不掉。
-  if (u.blind > 0 || w.reloading > 0 || w.fireAcc < 1 || w.mag <= 0 || u.dead) return false;
+  // 返回值: 1=已开火; 0=条件未满足(冷却/换弹/致盲/无弹); -1=射界被低掩体或队友挡住
+  if (u.blind > 0 || w.reloading > 0 || w.fireAcc < 1 || w.mag <= 0 || u.dead) return 0;
   const a = Math.atan2(aimPos.y - u.y, aimPos.x - u.x) + aimError(u, aimPos);
   const mx = u.x + Math.cos(a) * 16, my = u.y + Math.sin(a) * 16;
   // 机器人: 不透过掩体射击、不透过队友射击(被挡不耗弹不耗射击配额)
   if (u.kind === 'robot') {
-    const tx = u.x + Math.cos(a) * 520, ty = u.y + Math.sin(a) * 520;
-    if (segHitsCover(mx, my, tx, ty)) return false;
+    // 只检查到瞄准点的射程 + 一个身位: 掩体/队友如果在目标身后, 等于没挡(子弹先命中目标);
+    // 旧实现一律查到固定 520px → 目标背后的家具也会让机器人拒绝开火.
+    const reach = Math.min(w.bs * 1.1, dist(u.x, u.y, aimPos.x, aimPos.y) + 16);
+    const tx = u.x + Math.cos(a) * reach, ty = u.y + Math.sin(a) * reach;
+    if (segHitsCover(mx, my, tx, ty)) return -1;
     for (const f of units) {
       if (f.dead || f.down || f === u || f.team !== u.team) continue;
-      if (circleSeg(f.x, f.y, f.r + 10, mx, my, tx, ty)) return false;
+      if (circleSeg(f.x, f.y, f.r + 10, mx, my, tx, ty)) return -1;
     }
   }
   w.fireAcc -= 1;
@@ -4164,6 +4184,7 @@ function fire(u, aimPos) {
   }
   u.face = a; u.muzzle = 0.06;
   if (u === player) {
+    u.lastShotT = now;   // 最近开火时刻: 队友"不挡枪线"让位用
     pStats.shots++; u.recoil = Math.min(8, u.recoil + 2.2);
     // v2: 主/副武器开火计数(成就「手枪通关」判定用)
     if (w === u.primary) pStats.mainShots = (pStats.mainShots || 0) + 1;
@@ -4174,7 +4195,7 @@ function fire(u, aimPos) {
   spawnParticles('spark', mx, my, 1, '#ffd98a', 60);
   spawnParticles('shell', mx, my, 1, '#d8b45a', 45);   // 弹壳
   sfxShoot(u.team === 'red');
-  return true;
+  return 1;
 }
 
 function moveUnit(u, vx, vy, dt) {
@@ -4418,6 +4439,79 @@ function isSelected(u) {
   return u.team === 'red' && u.kind === 'robot' && !u.dead && !u.down && (selMask & botBit(u)) !== 0;
 }
 
+// 枪线让位(人机不挡枪线) —— 属于 AI 段, 不单列章节
+// 玩家枪线 = 玩家枪口沿准星方向的一条弹道走廊。红方机器人(人机队友)站在走廊里会:
+//   ① 吃玩家自己的子弹(友军误伤); ② 用身体替后面的敌人挡枪。玩家在开火 / 刚开过火 /
+//   准星压在可见敌人身上时, 让走廊里的红方机器人侧移出去并在本轮枪线期间原地待命;
+//   玩家停止用枪线后照常执行跟随/固守/交战。
+const LANE_HALF = 30;     // 枪线走廊半宽(px): 单位命中半径 13 + 玩家移动/腰射散布与身位余量
+const LANE_CLEAR = 16;    // 让位落点再留的余量(aiMoveTo 距落点 <20px 就停, 留够余量保证真正出走廊)
+let laneAimStamp = -1, laneAimVal = false;
+function playerUsingGunLine() {
+  const p = player;
+  if (!p || p.dead) return false;
+  if (laneAimStamp === now) return laneAimVal;
+  laneAimStamp = now;
+  let v = !!mouse.down || now - p.lastShotT < 0.8;
+  if (!v) {
+    // 还没扣扳机但准星已经压在可见敌人身上 → 也算在用枪线(队友提前让开, 不等第一发打到自己人)
+    const ax = Math.cos(p.face), ay = Math.sin(p.face);
+    for (const o of units) {
+      if (o.team !== 'blue' || o.dead || o.down) continue;
+      const rx = o.x - p.x, ry = o.y - p.y;
+      if (rx * ax + ry * ay <= 0) continue;                    // 只在身后的不算
+      if (Math.abs(rx * ay - ry * ax) > 42) continue;          // 准星附近
+      if (seesUnit(p, o)) { v = true; break; }
+    }
+  }
+  laneAimVal = v;
+  return v;
+}
+// u 是否挡在玩家当前枪线上(在走廊内、在射程内, 且玩家→它之间没有墙/家具先挡住子弹)
+function blocksPlayerGunLine(u) {
+  const p = player;
+  if (!p || p === u || p.dead) return false;
+  const ax = Math.cos(p.face), ay = Math.sin(p.face);
+  const rx = u.x - p.x, ry = u.y - p.y;
+  const along = rx * ax + ry * ay;
+  if (along <= 0 || along > p.weapon.bs * 1.1) return false;
+  if (Math.abs(rx * ay - ry * ax) > LANE_HALF) return false;
+  // 只检查到"子弹首次够得着这个单位"的距离: 背后的墙不算先挡住它, 墙前的别的掩体才
+  const d = Math.hypot(rx, ry);
+  const reach = d - (u.r + 2);
+  if (reach <= 0) return true;                               // 已经贴脸, 第一发就吃到
+  const ux = rx / d, uy = ry / d;
+  const steps = Math.max(1, Math.ceil(reach / 6));
+  for (let i = 1; i <= steps; i++) {
+    const t = (i / steps) * reach;
+    const c = cellAt(p.x + ux * t, p.y + uy * t);
+    if (c < 0 || wallGrid[c]) return false;
+  }
+  if (segHitsCover(p.x, p.y, p.x + ux * reach, p.y + uy * reach)) return false;
+  return true;
+}
+// 找一个让出枪线走廊的侧移落点: 优先沿当前所在一侧走, 该侧无空间再试另一侧(不钻墙/家具)
+function findLaneYieldSpot(u) {
+  const p = player;
+  const ax = Math.cos(p.face), ay = Math.sin(p.face);
+  const rx = u.x - p.x, ry = u.y - p.y;
+  const along = rx * ax + ry * ay;
+  const perp = rx * (-ay) + ry * ax;
+  const off = LANE_HALF + u.r + LANE_CLEAR;
+  const first = perp >= 0 ? 1 : -1;
+  for (const s of [first, -first]) {
+    for (const da of [0, 20, -20]) {
+      const al2 = Math.max(24, along + da);
+      const tx = p.x + ax * al2 + (-ay) * s * off;
+      const ty = p.y + ay * al2 + ax * s * off;
+      if (tx < 20 || ty < 20 || tx > MAP.W - 20 || ty > MAP.H - 20) continue;
+      if (!probeFree(u, tx, ty)) continue;
+      return { x: tx, y: ty };
+    }
+  }
+  return null;
+}
+
 // ---------- 感知 ----------
 function seesUnit(u, o) {
   if (u.dead || u.down || o.dead || o.down) return false;
@@ -4482,6 +4576,7 @@ function updateAI(u, dt) {
   if (u.train) return;   // 训练靶: 不移动不射击
   const ai = u.ai;
   const w = u.weapon;
+  u.vx = 0; u.vy = 0;    // 速度每帧从 0 起算: 不移动时不能留下上一帧的"在移动"假象(移动散布/预判都要用真速度)
   // 战场急救: 附近有倒地队友(<80px)且当前无可见敌人时, 停下救援 2.2s
   if (!u.down) {
     const downed = units.find(o => o.down && o.team === u.team && dist(u.x, u.y, o.x, o.y) < 80);
@@ -4509,15 +4604,16 @@ function updateAI(u, dt) {
       // AI 的 reserve 永不减少, 有限备弹的武器也等于无限弹药。
       const need = w.magSize - w.mag, take = Math.min(need, Math.max(0, w.reserve));
       w.mag += take; w.reserve -= take;
+      w.fireAcc = Math.max(w.fireAcc, 1);   // 与玩家同口径: 换弹完成即"上膛待发", 不吃额外的射速周期
     }
   } else if (w.mag <= 0) {
     startReload(u);
   } else {
-    // 射速积分器: 仅"交战状态"(combat 且 1.5s 内见过目标)时累积 ——
-    // 巡逻/推进/查探期间冻结, 否则游荡几十秒后进入战斗会把整匣子弹一帧打光。
-    // 交战中正常累积且小数残余不截断(掉帧大时间步连射不降速)。
-    const inEngage = (ai.state === 'combat' && now - ai.lastSee < 1.5);
-    w.fireAcc = inEngage ? w.fireAcc + dt * w.fireRate : Math.min(w.fireAcc, 1);
+    // 射速积分器: 非交战态只攒 1 发(上膛待发), 交战态保留本帧的小数进位(掉帧不掉射速);
+    // 关键上限 1 + dt×射速 —— 点射停顿/瞄准期间不再无限蓄积, 否则一开火就是逐帧连发的一串子弹,
+    // 射速上限失效。上限不再是"是否 1.5s 内见过目标", 脱离视野后的掩护射击也能正常续射。
+    if (ai.state === 'combat') w.fireAcc = Math.min(w.fireAcc + dt * w.fireRate, 1 + dt * w.fireRate);
+    else w.fireAcc = Math.min(w.fireAcc + dt * w.fireRate, 1);
   }
   const seenNow = perceive(u);   // 一次感知扫描: 情报/反应延迟/可见目标都取自这一次
   if (ai.pending) {
@@ -4536,6 +4632,26 @@ function updateAI(u, dt) {
     u.face += Math.sin(now * 3 + u.id) * 2.4 * dt;
     moveUnit(u, Math.cos(now * 2.1 + u.id) * 26, Math.sin(now * 2.7 + u.id) * 26, dt);
     return;
+  }
+  // 不挡枪线: 红方机器人站在玩家弹道走廊里 → 优先侧移让开(可临时打断跟随/固守/交战的走位,
+  // 但不改 ai.state / ai.cmd)。让开后本轮枪线期间原地待命, 玩家停止用枪线后自然接回原行为。
+  if (u.team === 'red' && player && !player.dead) {
+    if (!playerUsingGunLine()) {
+      ai.laneT = -99;   // 本轮枪线结束: 下一次玩家用枪线时重新判定
+    } else if (blocksPlayerGunLine(u)) {
+      const spot = findLaneYieldSpot(u);
+      if (spot) {
+        if (now - ai.laneT > 0.6) { ai.path = null; ai.pathT = -9; ai.stuckT = 0; }   // 刚进入让位: 丢弃旧路线
+        ai.laneT = now;
+        u.speedMul = 1.8;   // 让枪线时加速侧移(尽快出弹道, 玩家不用等队友慢慢挪)
+        aiMoveTo(u, spot.x, spot.y, dt);
+        return;
+      }
+    } else if (ai.laneT > -1) {
+      // 本轮枪线里已经让过位: 玩家还在用枪线就原地待命, 不再被跟随/支援位带回枪线
+      u.speedMul = 1;
+      return;
+    }
   }
   if (ai.state === 'combat') {
     const vt = seenNow;   // 复用上面 perceive() 的结果(同一帧内可见性不变)
@@ -4569,9 +4685,13 @@ function updateAI(u, dt) {
           if (ai.flankPos && rng() < 0.12) u.callout = { text: '包抄!', t: now + 1.2 };
         }
         const flanking = !!ai.flankPos && ai.burstCd > 0 && !atCover && dist(u.x, u.y, ai.flankPos.x, ai.flankPos.y) > 40;
+        // 上一发被低掩体/队友挡了射界: 别原地扣空扳机, 向目标前压换一条能打的射界
+        const pushing = now - ai.blockedT < 1.3;
         u.speedMul = flanking ? 1.15 : 1;
         if (flanking) {
           aiMoveTo(u, ai.flankPos.x, ai.flankPos.y, dt);
+        } else if (pushing) {
+          aiMoveTo(u, vt.x, vt.y, dt);
         } else if (ai.coverPos && ai.burstCd > 0 && !atCover && dist(u.x, u.y, ai.coverPos.x, ai.coverPos.y) > 26) {
           aiMoveTo(u, ai.coverPos.x, ai.coverPos.y, dt);
         } else {
@@ -4589,7 +4709,19 @@ function updateAI(u, dt) {
         ai.burstCd = rand(0.55, 1.25);   // 本轮点射打空 → 短停顿(期间执行掩体/包抄机动)
       }
       if (ai.burst > 0 && ai.burstCd <= 0) {
-        if (fire(u, aim)) ai.burst--;
+        const fr = fire(u, aim);
+        if (fr === 1) {
+          ai.burst--;
+          ai.blockedT = -99;   // 射界已通: 停止前压, 回到正常点射/机动
+        } else if (fr === -1) {
+          // 射界被挡(旧实现: fire 恒 false → burst 永远 >0、burstCd 永远 0 → 原地罚站, 既不开火也不找掩体/包抄)
+          // 本轮点射作废 → 短促机动窗口: 下一帧立即重算侧翼/掩体点并前压换射界, 然后重新点射。
+          ai.burst = 0;
+          ai.burstCd = rand(0.35, 0.7);
+          ai.blockedT = now;
+          ai.flankT = -99;
+          ai.coverPick = 0;
+        }
       }
       if (w.mag <= 0 && w.reloading <= 0) startReload(u);
     } else {
@@ -4707,7 +4839,15 @@ function updateAI(u, dt) {
         let freshest = null, ft = -9;
         for (const v of redIntel.values()) if (v.t > now - 2.5 && v.t > ft) { ft = v.t; freshest = v; }
         if (freshest) {
-          const a = Math.atan2(freshest.y - p.y, freshest.x - p.x) + (ai.followI === 0 ? -0.9 : 0.9);
+          let sideA = ai.followI === 0 ? -0.9 : 0.9;
+          // 不挡枪线: 玩家正在用枪线时, 支援位选在队友当前所在的同一侧 ——
+          // 旧逻辑固定按 followI 选边, 队友为了绕到对侧会横穿玩家弹道, 被让位逻辑反复推回.
+          if (playerUsingGunLine()) {
+            const lax = Math.cos(p.face), lay = Math.sin(p.face);
+            const lperp = (u.x - p.x) * (-lay) + (u.y - p.y) * lax;
+            if (Math.abs(lperp) > 4) sideA = lperp > 0 ? 0.9 : -0.9;
+          }
+          const a = Math.atan2(freshest.y - p.y, freshest.x - p.x) + sideA;
           const px = p.x + Math.cos(a) * 230, py = p.y + Math.sin(a) * 230;
           aiMoveTo(u, px, py, dt);
         } else {
@@ -4740,6 +4880,9 @@ function updateAI(u, dt) {
 function updatePlayer(dt) {
   const p = player;
   if (p.dead) return;
+  // 本帧没移动就清零: moveUnit 只在移动时写 vx/vy, 旧实现停下后仍保留最后速度 →
+  // aimError 的"移动中散布×1.3"会永久生效(机器人预判也一直在瞄一个已停下目标的旧速度)。
+  p.vx = 0; p.vy = 0;
   // blind/flashScreen/hitT/muzzle 已由主循环按单位统一递减, 此处不再重复递减(修复: 原双重衰减使玩家致盲时长减半)
   p.recoil = Math.max(0, p.recoil - dt * 9);
   const w = p.weapon;
@@ -4758,7 +4901,10 @@ function updatePlayer(dt) {
     // 于是"距上一发满 1/射速 秒, 按下左键当帧即出膛" —— 霰弹枪 2.0/s(0.5s)、狙击枪 0.95/s、
     // 精确射手 3.2/s 都不再有"按住半个周期才响"的扳机延迟; 封顶 1 发又保证搜索/走位几秒后
     // 按下左键不会把积攒的配额一帧全打出去(弹匣瞬间 30→0), 连点也无法绕过射速上限。
-    if (mouse.down) w.fireAcc += dt * w.fireRate;
+    //   · 只有"这一帧真的能开火"(未致盲/有弹)才累积, 且封顶 1 + dt×射速:
+    //     旧实现按住左键但被闪光弹致盲(或空仓无备弹)时 fireAcc 无限上涨,
+    //     恢复/补弹后 while 循环一帧泄出 20+ 发。不能开火时按待机规则只回充到 1。
+    if (mouse.down && p.blind <= 0 && w.mag > 0) w.fireAcc = Math.min(1 + dt * w.fireRate, w.fireAcc + dt * w.fireRate);
     else w.fireAcc = Math.min(1, w.fireAcc + dt * w.fireRate);
   }
   let aimA = Math.atan2(mouseW.y - p.y, mouseW.x - p.x);
@@ -4790,7 +4936,7 @@ function updatePlayer(dt) {
     else {
       // 帧内补射: 掉帧导致时间步较大时, 一次帧循环把积压的射击配额全部打出
       while (w.fireAcc >= 1 && w.mag > 0) {
-        if (!fire(p, mouseW)) break;
+        if (fire(p, mouseW) !== 1) break;
       }
     }
   }
@@ -5170,43 +5316,52 @@ function updateBullets(dt) {
     if (b.life <= 0) { b.dead = true; continue; }
     const px = b.x, py = b.y;
     b.x += b.vx * dt; b.y += b.vy * dt;
-    let dead = false;
     // 本帧位移 AABB(子弹速度×时间步 ≤ 80px, 最多跨 2~3 格)
     const bminX = px < b.x ? px : b.x, bmaxX = px > b.x ? px : b.x;
     const bminY = py < b.y ? py : b.y, bmaxY = py > b.y ? py : b.y;
+    // 按"沿弹道最早的交点"裁决: 旧实现先墙体→家具→单位, 只要整段路径上有墙体就先赢,
+    // 同一帧里先穿过单位、后抵达墙体的子弹会被墙吞掉; 单位也按 units 数组顺序取首个,
+    // 不是最近的(排在前面的远敌/身后队友会替更近的目标吃子弹)。现在统一用 t∈[0,1] 排序。
+    let bestT = 2, hitKind = 0, hx = 0, hy = 0, hitU = null;
     // 墙(实心): 只测位移路径覆盖格子内的候选段
     hashQuery(solidHash, bminX, bminY, bmaxX, bmaxY, hashTmp);
     for (let i = 0; i < hashTmp.length; i++) {
       const s = hashTmp[i];
       const h1 = segSeg(px, py, b.x, b.y, s.x1, s.y1, s.x2, s.y2);
-      if (h1) {
-        spawnParticles('spark', h1.x, h1.y, 3, '#ffcf7a', 120);   // 火花/弹痕落在真实交点(修复: 原用穿墙后的子弹位置)
-        decals.push({ x: h1.x, y: h1.y, t: now });
-        if (decals.length > 60) decals.shift();
-        b.dead = true; dead = true; break;
-      }
+      if (h1 && h1.t < bestT) { bestT = h1.t; hitKind = 1; hx = h1.x; hy = h1.y; }
     }
-    if (dead) continue;
     // 家具边(低掩体): 同上
     hashQuery(coverHash, bminX, bminY, bmaxX, bmaxY, hashTmp);
     for (let i = 0; i < hashTmp.length; i++) {
       const s = hashTmp[i];
       const h2 = segSeg(px, py, b.x, b.y, s.x1, s.y1, s.x2, s.y2);
-      if (h2) {
-        spawnParticles('spark', h2.x, h2.y, 4, '#c9a15c', 130);
-        decals.push({ x: h2.x, y: h2.y, t: now });
-        if (decals.length > 60) decals.shift();
-        b.dead = true; dead = true; break;
-      }
+      if (h2 && h2.t < bestT) { bestT = h2.t; hitKind = 2; hx = h2.x; hy = h2.y; }
     }
-    if (dead) continue;
+    const ddx = b.x - px, ddy = b.y - py;
     for (const u of units) {
       if (u.dead || u === b.owner) continue;   // 尸体(dead)免疫
       if (u.down && b.owner && u.team === b.owner.team) continue;   // 己方子弹不处决己方倒地者; 敌方子弹/爆炸可处决
-      if (circleSeg(u.x, u.y, u.r + 2, px, py, b.x, b.y)) {
-        hitUnit(u, b.dmg, b.owner, { x: b.x, y: b.y }, b.fire);
-        b.dead = true; dead = true; break;
-      }
+      const ur = u.r + 2;
+      // 快速排除: 圆与本帧位移 AABB 不相交的连二次方程都不必解
+      if (u.x + ur < bminX || u.x - ur > bmaxX || u.y + ur < bminY || u.y - ur > bmaxY) continue;
+      const tu = segCircleT(px, py, ddx, ddy, u.x, u.y, ur);
+      if (tu >= 0 && tu < bestT) { bestT = tu; hitKind = 3; hitU = u; hx = px + ddx * tu; hy = py + ddy * tu; }
+    }
+    if (hitKind === 1) {
+      spawnParticles('spark', hx, hy, 3, '#ffcf7a', 120);   // 火花/弹痕落在真实交点
+      decals.push({ x: hx, y: hy, t: now });
+      if (decals.length > 60) decals.shift();
+      b.dead = true; continue;
+    }
+    if (hitKind === 2) {
+      spawnParticles('spark', hx, hy, 4, '#c9a15c', 130);
+      decals.push({ x: hx, y: hy, t: now });
+      if (decals.length > 60) decals.shift();
+      b.dead = true; continue;
+    }
+    if (hitKind === 3) {
+      hitUnit(hitU, b.dmg, b.owner, { x: hx, y: hy }, b.fire);
+      b.dead = true; continue;
     }
     b.px = px; b.py = py;
   }
@@ -5407,14 +5562,19 @@ function visionPass() {
     const eyeR = u.blind > 0 ? 70 : effVision(u);
     const fovHalf = u.blind > 0 ? 0.2 : u.fovHalf;
     const rays = 92;
+    // 视野锥逐格步进: 把 cellAt 调用与每步 dx*8 的乘法内联掉(逐帧 3 个单位×93 条射线,
+    // 是交火帧里最重的一段热点)。步进方向与步长沿用旧口径, fog_probe 指纹逐项一致。
+    const fovStep = (2 * fovHalf) / rays;
+    const maxSteps = Math.ceil(eyeR / 8);
     for (let k = 0; k <= rays; k++) {
-      const a = u.face - fovHalf + (2 * fovHalf) * k / rays;
-      const dx = Math.cos(a), dy = Math.sin(a);
-      let x = u.x, y = u.y, d = 0;
-      while (d < eyeR) {
-        x += dx * 8; y += dy * 8; d += 8;
-        const c = cellAt(x, y);
-        if (c < 0 || wallGrid[c]) break;
+      const a = u.face - fovHalf + fovStep * k;
+      const sx = Math.cos(a) * 8, sy = Math.sin(a) * 8;
+      let x = u.x, y = u.y, left = maxSteps;
+      while (left-- > 0) {
+        x += sx; y += sy;
+        if (x < 0 || y < 0 || x >= MAP.W || y >= MAP.H) break;
+        const c = ((x / 8) | 0) + ((y / 8) | 0) * gcols;
+        if (wallGrid[c]) break;
         visGrid[c] = 1;
         explGrid[c] = 1;
       }
@@ -7208,7 +7368,7 @@ function updateTitleBlocks() {
     else if (kind === 'acct') v = acctNameNow();
     // 版次栏 = 当前构建版本号。它的实用价值: 图签栏在开局/暂停/结算三张图上都在,
     // 所以"改了文件但浏览器还跑着旧标签页"这种情况一眼就能看出来(看版次是不是最新)。
-    else if (kind === 'rev') v = 'v3.6.4';
+    else if (kind === 'rev') v = 'v3.6.6';
     else return;
     if (n.textContent !== v) n.textContent = v;
   };

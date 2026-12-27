@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="dark">
 <meta name="description" content="拉斯维加斯 · 斗地主：经典三人斗地主，两位智能牌友陪你对局，完全离线。">
 <title>DOU DIZHU · 斗地主 · 拉斯维加斯</title>
-<script>try{if(/[?&]embed=vegas(?:&|$)/.test(location.search))document.documentElement.classList.add('embed-vegas');}catch(e){}</script>
+<script>try{if(/[?&]embed=vegas(?:&|$)/.test(location.search)||String(window.name||'').indexOf('vegas-embed-')===0)document.documentElement.classList.add('embed-vegas');}catch(e){}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d231b'/%3E%3Cpath d='M12 3.2c-.8 1.5-2 2.8-3.3 4C7 8.7 5.6 10.2 5.6 12c0 1.9 1.5 3.4 3.4 3.4.9 0 1.8-.4 2.4-1.1-.2 2-1 3.6-2.4 5h6c-1.4-1.4-2.2-3-2.4-5 .6.7 1.5 1.1 2.4 1.1 1.9 0 3.4-1.5 3.4-3.4 0-1.8-1.4-3.3-3.1-4.8-1.3-1.2-2.5-2.5-3.3-4z' fill='%23e8c87a'/%3E%3C/svg%3E">
 <style>
 /* ============ 拉斯维加斯 · 共用设计变量 ============ */
@@ -95,6 +95,19 @@ body.muted .icon-btn .ico-off{display:block}
 .table-title{display:flex;flex-direction:column;line-height:1.3;min-width:0;gap:1px}
 .table-title b{font-size:13.5px;font-weight:600;letter-spacing:.09em;white-space:nowrap}
 .table-title span{font-size:10px;color:var(--muted);font-family:var(--font-num);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-btn{
+  display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;flex:0 0 auto;
+  border-radius:999px;border:1px solid rgba(232,200,122,.26);background:rgba(232,200,122,.06);
+  color:var(--gold);font-size:10.5px;font-weight:600;letter-spacing:.06em;white-space:nowrap;cursor:pointer;
+  transition:border-color .2s,background .2s,color .2s,transform .18s;
+}
+.roster-btn:hover{border-color:rgba(232,200,122,.55);background:rgba(232,200,122,.12);color:var(--gold-bright)}
+.roster-btn:active{transform:translateY(1px)}
+.roster-btn b{
+  display:inline-grid;place-items:center;min-width:18px;height:16px;padding:0 4px;border-radius:999px;
+  font-family:var(--font-num);font-size:9.5px;font-weight:600;line-height:1;
+  color:#221806;background:linear-gradient(180deg,#f6e3b0,#dcb96c);
+}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:8px;
   height:44px;padding:0 19px;border-radius:12px;border:1px solid transparent;
@@ -189,6 +202,11 @@ body.muted .icon-btn .ico-off{display:block}
 }
 .role-badge.landlord{color:#2a1d05;background:linear-gradient(180deg,#ffe9ad,#e8c87a);border-color:rgba(248,229,178,.8);box-shadow:0 0 12px rgba(232,200,122,.25)}
 .role-badge.farmer{color:#bfeadf;background:rgba(159,216,200,.09);border-color:rgba(159,216,200,.25)}
+.ai-trait{
+  display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:4px;flex:0 0 auto;
+  color:rgba(248,229,178,.82);border:1px solid rgba(232,200,122,.2);background:rgba(0,0,0,.24);
+  font-size:8.5px;font-weight:500;letter-spacing:.05em;line-height:1;white-space:nowrap;
+}
 .bubble{
   position:absolute;left:50%;bottom:-11px;z-index:3;transform:translateX(-50%);
   display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
@@ -398,6 +416,60 @@ body.muted .icon-btn .ico-off{display:block}
 .modal-foot{padding:12px 20px 16px;border-top:1px solid rgba(255,255,255,.06)}
 .modal-foot .btn{width:100%}
 
+/* 牌友簿 */
+#rosterModal{z-index:106}
+.roster-modal-card{width:min(740px,100%)}
+.roster-body{padding:14px 20px 10px}
+.roster-intro{margin:0 0 10px;color:var(--muted);font-size:12px;line-height:1.75}
+.roster-intro b{color:rgba(244,239,226,.9)}
+.roster-current{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 11px;padding:8px 11px;
+  border-radius:12px;border:1px solid rgba(232,200,122,.16);background:rgba(0,0,0,.16);
+  font-size:11px;color:var(--muted);
+}
+.roster-current b{color:var(--gold-bright);font-weight:600}
+.roster-current .vs{color:rgba(232,200,122,.45);font-family:var(--font-display);font-size:12px}
+.roster-current .auto-mark{font-family:var(--font-num);font-size:9px;letter-spacing:.06em;color:rgba(143,167,155,.68);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:1px 7px;margin-left:auto}
+.roster-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.roster-card{
+  appearance:none;-webkit-appearance:none;display:flex;align-items:flex-start;gap:9px;width:100%;min-width:0;
+  padding:10px 10px 9px;border-radius:13px;border:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  color:var(--ink);text-align:left;cursor:pointer;
+  transition:border-color .18s,background .18s,transform .18s,box-shadow .18s;
+}
+.roster-card:hover{border-color:rgba(232,200,122,.35);background:rgba(232,200,122,.06);transform:translateY(-1px)}
+.roster-card.picked{
+  border-color:rgba(232,200,122,.65);
+  background:linear-gradient(180deg, rgba(232,200,122,.14), rgba(232,200,122,.035));
+  box-shadow:0 0 0 1px rgba(232,200,122,.12),0 8px 20px rgba(0,0,0,.22);
+}
+.roster-avatar{width:34px;height:34px;font-size:12px;flex:0 0 auto;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 6px rgba(0,0,0,.24)}
+.roster-info{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}
+.roster-name-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.roster-name{font-size:12.5px;font-weight:600;letter-spacing:.05em;white-space:nowrap}
+.roster-title{font-size:9px;color:var(--gold);border:1px solid rgba(232,200,122,.25);padding:1px 6px;border-radius:999px;white-space:nowrap;line-height:1.45}
+.roster-motto{font-size:10.5px;line-height:1.55;color:var(--muted)}
+.roster-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.roster-tags span{
+  font-size:8.5px;letter-spacing:.03em;padding:1px 5px;border-radius:4px;
+  background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.06);color:rgba(244,239,226,.7);white-space:nowrap;
+}
+.roster-check{
+  width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.18);display:grid;place-items:center;
+  flex:0 0 auto;font-size:10px;line-height:1;color:transparent;margin-top:1px;
+}
+.roster-card.picked .roster-check{background:linear-gradient(180deg,#f6e3b0,#dcb96c);border-color:transparent;color:#221806}
+.roster-foot{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:11px 20px 15px;border-top:1px solid rgba(255,255,255,.06);
+}
+.roster-count{font-size:11px;color:var(--muted);white-space:nowrap}
+.roster-count b{color:var(--gold-bright);font-family:var(--font-num);font-size:14px;font-weight:500}
+.roster-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.roster-actions .btn{height:40px;padding:0 14px;font-size:12.5px;letter-spacing:.03em}
+.roster-actions .btn:disabled{opacity:.36;cursor:not-allowed;filter:none;transform:none;box-shadow:none}
+
 /* 结算单 */
 #resultModal{z-index:105}
 .result-card{width:min(460px,100%);text-align:center;overflow:hidden}
@@ -446,6 +518,8 @@ body.muted .icon-btn .ico-off{display:block}
   .table-title span{font-size:9.5px;letter-spacing:.02em}
   .icon-btn{width:37px;height:37px;border-radius:11px}
   .bar-right{gap:6px}
+  .roster-btn{height:27px;padding:0 8px;gap:4px;font-size:9.5px;letter-spacing:.02em}
+  .roster-btn b{min-width:16px;height:15px;font-size:9px;padding:0 3px}
   .table-stage{padding:0 7px max(7px,env(safe-area-inset-bottom));gap:6px}
   .felt{border-radius:20px}
   .felt::before{inset:7px;border-radius:14px}
@@ -495,6 +569,19 @@ body.muted .icon-btn .ico-off{display:block}
   .result-body{padding:17px 18px 19px}
   .result-card h2{font-size:33px}
   .result-delta{font-size:32px}
+  .roster-body{padding:11px 12px 7px}
+  .roster-intro{font-size:10.5px;line-height:1.65;margin-bottom:8px}
+  .roster-current{gap:5px;padding:6px 8px;margin-bottom:8px;font-size:10px}
+  .roster-current .auto-mark{font-size:8px;padding:1px 5px}
+  .roster-grid{grid-template-columns:1fr;gap:6px}
+  .roster-card{padding:8px 9px;gap:8px;border-radius:11px}
+  .roster-avatar{width:30px;height:30px;font-size:11px}
+  .roster-name{font-size:11.5px}
+  .roster-motto{font-size:10px}
+  .roster-foot{padding:9px 12px 11px;gap:7px}
+  .roster-count{font-size:10px}
+  .roster-actions{width:100%;gap:6px}
+  .roster-actions .btn{flex:1 1 0;padding:0 8px;height:38px;font-size:11.5px}
 }
 @media (max-width: 370px){
   :root{--pcw:46px;--mcw:32px;--bcw:21px}
@@ -505,6 +592,7 @@ body.muted .icon-btn .ico-off{display:block}
   .opp-name{font-size:10.5px}
   .opponent{padding-left:5px;padding-right:5px}
   .act{height:46px;font-size:13px}
+  .roster-btn{padding:0 7px}
 }
 @media (max-height: 650px){
   .bar{padding-top:7px;padding-bottom:2px}
@@ -550,11 +638,14 @@ body.muted .icon-btn .ico-off{display:block}
 .embed-vegas .table-title{flex-direction:row;align-items:baseline;justify-content:center;gap:9px;max-width:100%;overflow:hidden}
 .embed-vegas .table-title b{font-size:11px;color:var(--gold);letter-spacing:.12em}
 .embed-vegas .table-title span{font-size:10px;letter-spacing:.04em}
+.embed-vegas .roster-btn{margin-left:7px;height:22px;padding:0 7px;gap:4px;font-size:9px;letter-spacing:.02em}
+.embed-vegas .roster-btn b{min-width:15px;height:14px;font-size:8.5px;padding:0 3px}
 @media (max-width:720px){
   .embed-vegas .bar{padding:4px 8px 1px}
   .embed-vegas .table-title{gap:7px}
   .embed-vegas .table-title b{font-size:10px;letter-spacing:.06em}
   .embed-vegas .table-title span{font-size:8.8px}
+  .embed-vegas .roster-btn{margin-left:5px;height:21px;padding:0 6px;font-size:8.5px}
 }
 </style>
 </head>
@@ -572,6 +663,7 @@ body.muted .icon-btn .ico-off{display:block}
       <b>斗地主 · 经典三人场</b>
       <span id="roundMeta">积分 1,000 · 底分 — · 倍数 ×1</span>
     </div>
+    <button class="roster-btn" id="rosterBtn" type="button" aria-haspopup="dialog" aria-label="牌友簿：查看并更换 AI 牌友" title="牌友簿 · 八位性格牌友">牌友 <b id="rosterCountBadge">8</b></button>
     <div class="bar-right">
       <button class="icon-btn sound-toggle" type="button" aria-label="音效开关" title="音效">
         <svg class="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3l5 3.7V5.8L7 9.5H4z"/><path d="M16.4 8.6a4.8 4.8 0 0 1 0 6.8"/></svg>
@@ -688,6 +780,9 @@ body.muted .icon-btn .ico-off{display:block}
         <li>你是农民：输赢 ±底分 × 倍数；你是地主：输赢按两倍计算，±2 × 底分 × 倍数。</li>
         <li>积分与战绩自动保存在本机，离线也能继续累积；积分不会扣成负数。</li>
       </ul>
+      <h3>八位性格牌友</h3>
+      <p>每局由八位 AI 牌友中的两位入座。每位都有独立的叫分胆量、出牌节奏、拆牌习惯与炸弹时机；不指定阵容时自动轮换，也可以点顶栏的「牌友」自由挑选两位入座或恢复自动轮换。</p>
+      <ul id="rulesRoster"></ul>
       <h3>操作与快捷键</h3>
       <ul>
         <li>叫地主阶段：点击 <b>1 / 2 / 3 分</b> 或不叫，也可按键盘 <b>0–3</b>。</li>
@@ -696,6 +791,30 @@ body.muted .icon-btn .ico-off{display:block}
       </ul>
     </div>
     <div class="modal-foot"><button class="btn btn-primary" id="okRules" type="button">明白了，入座开局</button></div>
+  </div>
+</div>
+
+<!-- 牌友簿 -->
+<div class="modal" id="rosterModal" role="dialog" aria-modal="true" aria-labelledby="rosterTitle" hidden>
+  <div class="modal-card roster-modal-card">
+    <div class="modal-head">
+      <h2 id="rosterTitle">牌 友 簿</h2>
+      <button class="icon-btn" id="closeRoster" type="button" aria-label="关闭牌友簿">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body roster-body">
+      <p class="roster-intro"><b>八位牌友，八种打法。</b>每局由两位入座；不指定时按顺序自动轮换，换桌不重来。选中两位即可开新局，也可以随时恢复自动轮换。</p>
+      <div class="roster-current" id="rosterCurrent"></div>
+      <div class="roster-grid" id="rosterList" role="group" aria-label="选择两位牌友"></div>
+    </div>
+    <div class="roster-foot">
+      <span class="roster-count" id="rosterPickCount">已选 2 / 2</span>
+      <div class="roster-actions">
+        <button class="btn btn-outline" id="autoRosterBtn" type="button">恢复自动轮换</button>
+        <button class="btn btn-primary" id="startRosterBtn" type="button">按此阵容开新局</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -735,7 +854,35 @@ body.muted .icon-btn .ico-off{display:block}
   var RANK_NAMES = ['3','4','5','6','7','8','9','10','J','Q','K','A','2','小王','大王'];
   var SUIT_SYMS = ['♠','♥','♣','♦'];
   var SUIT_NAMES = ['黑桃','红桃','梅花','方块'];
-  var AI_NAMES = ['你','阿岚','老K'];
+  /* 八位 AI 牌友：参数直接驱动叫分、领出、跟牌、炸弹与队友协作，不只是换名字。 */
+  var AI_ROSTER = [
+    { id:'laok', name:'老K', glyph:'K', title:'狂攻派', tagline:'能压就压，能炸就炸，先声夺人。',
+      badges:['叫分凶猛','能压就压','早用炸弹'], colorA:'#ffe6a6', colorB:'#d8a044', ink:'#241604',
+      aggression:0.94, bidScale:0.78, chainBias:1.00, groupBias:1.18, structureCare:0.62, patience:0.03, bombAt:5, partnerRespect:0.30 },
+    { id:'wanqing', name:'晚晴', glyph:'晴', title:'保守派', tagline:'稳字当头，不拆好牌，不抢无把握的牌。',
+      badges:['叫分谨慎','不乱拆牌','藏住炸弹'], colorA:'#cdf0e5', colorB:'#79b7aa', ink:'#06231b',
+      aggression:0.26, bidScale:1.24, chainBias:0.58, groupBias:0.95, structureCare:1.50, patience:0.32, bombAt:1, partnerRespect:1.00 },
+    { id:'alan', name:'阿岚', glyph:'岚', title:'均衡派', tagline:'看牌型，也看对手；进退有度，留好后手。',
+      badges:['叫分稳健','攻守均衡','留好后手'], colorA:'#c8e3f2', colorB:'#75a9c7', ink:'#071e2d',
+      aggression:0.55, bidScale:1.00, chainBias:1.00, groupBias:1.00, structureCare:1.00, patience:0.16, bombAt:2, partnerRespect:1.00 },
+    { id:'xiaoman', name:'小满', glyph:'满', title:'快攻派', tagline:'顺子连对先走为敬，抢的就是节奏。',
+      badges:['偏爱牌链','抢节奏','顺子飞机优先'], colorA:'#ffe5a8', colorB:'#e2b567', ink:'#2b1d05',
+      aggression:0.80, bidScale:0.90, chainBias:1.50, groupBias:1.14, structureCare:0.78, patience:0.08, bombAt:3, partnerRespect:0.60 },
+    { id:'laozhou', name:'老周', glyph:'周', title:'精算派', tagline:'先算牌型结构，再算对手余牌，好牌不轻易拆。',
+      badges:['不拆好牌','精打细算','省着用炸'], colorA:'#d5ddf0', colorB:'#8b9cc0', ink:'#15203a',
+      aggression:0.43, bidScale:1.08, chainBias:0.85, groupBias:0.92, structureCare:1.68, patience:0.22, bombAt:2, partnerRespect:1.00 },
+    { id:'hongxiu', name:'红袖', glyph:'袖', title:'读心派', tagline:'叫分大胆，出牌藏锋；真假虚实，让你猜不透。',
+      badges:['叫分大胆','出牌藏锋','敢抢牌权'], colorA:'#f6c8c4', colorB:'#c97b82', ink:'#321116',
+      aggression:0.62, bidScale:0.74, chainBias:0.90, groupBias:1.04, structureCare:0.90, patience:0.18, bombAt:4, partnerRespect:0.48 },
+    { id:'dayong', name:'大勇', glyph:'勇', title:'重炮派', tagline:'手里有炸，心里不慌；谁敢冲刺，一炮拦下。',
+      badges:['叫分强势','重炮守门','炸弹优先'], colorA:'#f1c39e', colorB:'#bd7952', ink:'#2a140a',
+      aggression:0.80, bidScale:0.86, chainBias:0.72, groupBias:1.10, structureCare:0.86, patience:0.10, bombAt:13, partnerRespect:0.90 },
+    { id:'aqi', name:'阿七', glyph:'七', title:'奇袭派', tagline:'平时不显山露水，等你松劲时突然接管牌局。',
+      badges:['叫分能忍','低点跟牌','突然接管'], colorA:'#ddcdf2', colorB:'#9c83c4', ink:'#1a1130',
+      aggression:0.70, bidScale:1.14, chainBias:1.28, groupBias:0.90, structureCare:0.98, patience:0.06, bombAt:3, partnerRespect:0.58 }
+  ];
+  var AI_BY_ID = {};
+  for (var _ai = 0; _ai < AI_ROSTER.length; _ai++) AI_BY_ID[AI_ROSTER[_ai].id] = AI_ROSTER[_ai];
   var SAVE_KEY = 'vegas.doudizhu.v1';
   var CARD_WEIGHT = [0, .2, .4, .65, .9, 1.15, 1.4, 1.7, 2.0, 2.4, 2.8, 3.4, 5.6, 7.0, 7.8];
   var COMBO_NAMES = {
@@ -782,6 +929,11 @@ body.muted .icon-btn .ico-off{display:block}
     score: 1000,
     sound: true,
     stats: { rounds:0, wins:0, streak:0, bestStreak:0 },
+    preferredLineup: null,     // 手动指定两位 AI 的 id；null = 按顺序自动轮换
+    rosterCursor: 0,           // 自动轮换游标
+    rosterSelection: [],       // 牌友簿弹窗中的临时选择
+    aiStats: {},               // 自动对局回归用的行为统计（不参与存档）
+    simulating: false,         // 引擎自动对局时可跳过界面渲染 / 音效 / 写盘
     roundId: 0
   };
 
@@ -808,6 +960,10 @@ body.muted .icon-btn .ico-off{display:block}
       if (!d || typeof d !== 'object') return;
       if (isFinite(Number(d.score))) S.score = Math.max(0, Math.floor(Number(d.score)));
       if (typeof d.sound === 'boolean') S.sound = d.sound;
+      if (Array.isArray(d.preferredLineup) && d.preferredLineup.length === 2 &&
+          d.preferredLineup[0] !== d.preferredLineup[1] && AI_BY_ID[d.preferredLineup[0]] && AI_BY_ID[d.preferredLineup[1]]) {
+        S.preferredLineup = [d.preferredLineup[0], d.preferredLineup[1]];
+      }
       if (d.stats) {
         S.stats.rounds = clampInt(d.stats.rounds, 0, 0, 1e12);
         S.stats.wins = clampInt(d.stats.wins, 0, 0, 1e12);
@@ -817,8 +973,9 @@ body.muted .icon-btn .ico-off{display:block}
     } catch (e) { /* 忽略损坏的存档 */ }
   }
   function save() {
+    if (S.simulating) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ score:S.score, sound:S.sound, stats:S.stats }));
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ score:S.score, sound:S.sound, stats:S.stats, preferredLineup:S.preferredLineup }));
     } catch (e) { /* 隐私模式下可能不可写 */ }
   }
 
@@ -876,7 +1033,7 @@ body.muted .icon-btn .ico-off{display:block}
     win: function () { [523.25, 659.25, 783.99].forEach(function (f, i) { tone({ freq:f, dur:0.22, type:'triangle', vol:0.05, delay:i * 0.09 }); }); },
     lose: function () { tone({ freq:196, dur:0.35, type:'sine', vol:0.05, glide:120 }); }
   };
-  function sfx(name) { try { if (SFX[name]) SFX[name](); } catch (e) { /* 音频失败不影响游戏 */ } }
+  function sfx(name) { if (S.simulating) return; try { if (SFX[name]) SFX[name](); } catch (e) { /* 音频失败不影响游戏 */ } }
 
   /* ====================================================================
    * 规则引擎（纯函数）
@@ -1161,6 +1318,15 @@ body.muted .icon-btn .ico-off{display:block}
   /* ====================================================================
    * AI
    * ==================================================================== */
+  function seatName(seat) {
+    if (seat === 0) return '你';
+    var p = S.players && S.players[seat];
+    return (p && p.name) || '牌友';
+  }
+  function seatProfile(seat) {
+    var p = S.players && S.players[seat];
+    return (p && p.ai) || AI_BY_ID.alan;
+  }
   function bidStrength(hand) {
     var cnt = rankCounts(hand), s = 0, r;
     s += cnt[14] * 6 + cnt[13] * 4 + cnt[12] * 2.4 + cnt[11] * 1.3 + cnt[10] * 0.6;
@@ -1170,21 +1336,23 @@ body.muted .icon-btn .ico-off{display:block}
     return s;
   }
   function aiBidValue(seat) {
+    var profile = seatProfile(seat);
     var strength = bidStrength(S.players[seat].hand);
-    var want = strength >= 17 ? 3 : (strength >= 12 ? 2 : (strength >= 7.5 ? 1 : 0));
+    var want = strength >= 17 * profile.bidScale ? 3 : (strength >= 12 * profile.bidScale ? 2 : (strength >= 7.5 * profile.bidScale ? 1 : 0));
     return want > S.bid.highest ? want : 0;
   }
 
-  function structurePenalty(handCnt, cards) {
+  function structurePenalty(handCnt, cards, profile) {
     var used = [], p = 0, r, i;
+    var care = profile ? profile.structureCare : 1;
     for (r = 0; r < 15; r++) used[r] = 0;
     for (i = 0; i < cards.length; i++) used[cards[i].rank]++;
     for (r = 0; r < 15; r++) {
       if (!used[r]) continue;
       var before = handCnt[r], after = before - used[r];
-      if (before === 4 && used[r] < 4) p += 1.4;
-      if (before >= 3 && used[r] > 0 && used[r] < 3) p += 0.45;
-      if (before === 2 && used[r] === 1) p += 0.18;
+      if (before === 4 && used[r] < 4) p += 1.4 * care;
+      if (before >= 3 && used[r] > 0 && used[r] < 3) p += 0.45 * care;
+      if (before === 2 && used[r] === 1) p += 0.18 * care;
       if (after < 0) p += 9;
     }
     return p;
@@ -1194,24 +1362,49 @@ body.muted .icon-btn .ico-off{display:block}
     straight:1.65, pair_straight:1.85, plane:1.9, plane_single:2.05, plane_pair:2.2,
     four_two_single:-.8, four_two_pair:-.9, bomb:-3.5, rocket:-4.5
   };
-  function leadScore(move, handCnt) {
+  var LONG_TYPES = { straight:1, pair_straight:1, plane:1, plane_single:1, plane_pair:1 };
+  var GROUP_TYPES = { pair:1, triple:1, triple_single:1, triple_pair:1 };
+  function leadScore(move, handCnt, profile) {
+    var pf = profile || AI_BY_ID.alan;
     var sum = 0, i;
     for (i = 0; i < move.cards.length; i++) sum += CARD_WEIGHT[move.cards[i].rank];
     var avg = sum / move.cards.length;
-    return avg - (LEAD_REWARD[move.combo.type] || 0) - Math.min(1, move.cards.length * 0.025) +
-      structurePenalty(handCnt, move.cards) + Math.random() * 0.05;
+    var type = move.combo.type, reward = LEAD_REWARD[type] || 0;
+    if (LONG_TYPES[type]) reward *= pf.chainBias;
+    else if (GROUP_TYPES[type]) reward *= pf.groupBias;
+    var riskFactor = 1.22 - 0.55 * pf.aggression;
+    var lenGain = Math.min(1, move.cards.length * 0.025) * (0.55 + 0.8 * pf.aggression);
+    return avg * riskFactor - reward - lenGain + structurePenalty(handCnt, move.cards, pf) + Math.random() * 0.05;
   }
-  function followScore(move, handCnt) {
+  function followScore(move, handCnt, profile) {
+    var pf = profile || AI_BY_ID.alan;
     var sum = 0, i;
     for (i = 0; i < move.cards.length; i++) sum += CARD_WEIGHT[move.cards[i].rank];
     var avg = sum / move.cards.length;
     var penalty = move.combo.type === 'bomb' || move.combo.type === 'rocket' ? 12 : 0;
-    return avg + structurePenalty(handCnt, move.cards) + penalty - move.cards.length * 0.01 + Math.random() * 0.04;
+    var riskFactor = 1.22 - 0.55 * pf.aggression;
+    return avg * riskFactor + structurePenalty(handCnt, move.cards, pf) + penalty - move.cards.length * 0.01 + Math.random() * 0.04;
   }
   function isSpecialMove(m) { return m.combo.type === 'bomb' || m.combo.type === 'rocket'; }
+  function rankMoves(moves, handCnt, profile, leading) {
+    for (var i = 0; i < moves.length; i++) {
+      moves[i]._aiScore = leading ? leadScore(moves[i], handCnt, profile) : followScore(moves[i], handCnt, profile);
+    }
+    moves.sort(function (a, b) { return a._aiScore - b._aiScore; });
+    return moves;
+  }
+  function minOpponentLeft(seat, iAmLandlord) {
+    var min = 99;
+    for (var s = 0; s < 3; s++) {
+      if (s === seat) continue;
+      var isOpponent = iAmLandlord ? (S.players[s].role === 'farmer') : (s === S.landlord);
+      if (isOpponent) min = Math.min(min, S.players[s].hand.length);
+    }
+    return min;
+  }
 
   function chooseAIMove(seat) {
-    var p = S.players[seat], hand = p.hand;
+    var p = S.players[seat], hand = p.hand, profile = p.ai || AI_BY_ID.alan;
     var prev = S.lastPlay ? S.lastPlay.combo : null;
     var moves = legalMoves(hand, prev);
     if (!moves.length) return null;
@@ -1227,31 +1420,39 @@ body.muted .icon-btn .ico-off{display:block}
         if (t !== 'bomb' && t !== 'rocket' && t !== 'four_two_single' && t !== 'four_two_pair') normalLead.push(moves[i]);
       }
       var pool = normalLead.length ? normalLead : moves;
-      pool.sort(function (a, b) { return leadScore(a, handCnt) - leadScore(b, handCnt); });
-      return pool[0];
+      return rankMoves(pool, handCnt, profile, true)[0];
     }
 
-    // 队友出的牌不抢；能一手走完的情况上面已经处理。
     var iAmLandlord = seat === S.landlord;
     var lastSeat = S.lastPlay.seat;
-    if (!iAmLandlord && lastSeat !== seat && S.players[lastSeat].role === 'farmer') return null;
-
     var normal = [], bombs = [];
     for (i = 0; i < moves.length; i++) (isSpecialMove(moves[i]) ? bombs : normal).push(moves[i]);
+
+    // 队友出牌：多数牌友让牌；敢抢牌的牌友只会用很便宜的牌接管，队友快走完时一律让。
+    var teammatePlayed = !iAmLandlord && lastSeat !== seat && S.players[lastSeat].role === 'farmer';
+    if (teammatePlayed) {
+      var partnerLeft = S.players[lastSeat].hand.length;
+      if (profile.partnerRespect >= 0.95 || partnerLeft <= 3 || !normal.length) return null;
+      rankMoves(normal, handCnt, profile, false);
+      var cheapLimit = 0.10 + (1 - profile.partnerRespect) * 1.35;
+      if (hand.length <= 5 || normal[0]._aiScore <= cheapLimit) return normal[0];
+      return null;
+    }
+
+    var oppLeft = minOpponentLeft(seat, iAmLandlord);
     if (normal.length) {
-      normal.sort(function (a, b) { return followScore(a, handCnt) - followScore(b, handCnt); });
-      return normal[0];
+      rankMoves(normal, handCnt, profile, false);
+      var choice = normal[0];
+      var emergencyLimit = Math.max(2, Math.min(4, profile.bombAt));
+      if (hand.length <= 4 || oppLeft <= emergencyLimit) return choice;
+      var continueLimit = 1.2 + profile.aggression * 4.5 - profile.patience * 2.0;
+      // 保守牌友愿意为大牌付出更多耐心：代价过高时宁可不出，把实力留到关键回合。
+      if (choice._aiScore <= continueLimit) return choice;
+      return null;
     }
     if (bombs.length) {
-      var danger = false;
-      for (var s = 0; s < 3; s++) {
-        if (s === seat) continue;
-        var isOpponent = iAmLandlord ? (S.players[s].role === 'farmer') : (s === S.landlord);
-        if (isOpponent && S.players[s].hand.length <= 2) { danger = true; break; }
-      }
-      if (danger || hand.length <= 4 || prev.type === 'bomb') {
-        bombs.sort(function (a, b) { return followScore(a, handCnt) - followScore(b, handCnt); });
-        return bombs[0];
+      if (oppLeft <= profile.bombAt || hand.length <= 4 || prev.type === 'bomb') {
+        return rankMoves(bombs, handCnt, profile, false)[0];
       }
     }
     return null;
@@ -1261,6 +1462,7 @@ body.muted .icon-btn .ico-off{display:block}
    * 界面渲染
    * ==================================================================== */
   function toast(msg) {
+    if (S.simulating) return;
     els.toast.textContent = msg;
     els.toast.classList.add('show');
     clearTimeout(toastTimer);
@@ -1320,6 +1522,7 @@ body.muted .icon-btn .ico-off{display:block}
 
   function opponentHTML(seat) {
     var p = S.players[seat];
+    var ai = p.ai || AI_BY_ID.alan;
     var isActive = (S.phase === 'bidding' && S.bid.turn === seat) || (S.phase === 'playing' && S.turn === seat);
     var role = p.role;
     var badge = role ? '<span class="role-badge ' + role + '">' + (role === 'landlord' ? '地主' : '农民') + '</span>' : '';
@@ -1327,15 +1530,15 @@ body.muted .icon-btn .ico-off{display:block}
     var bubble = b ? '<span class="bubble ' + b.cls + '">' + b.text + '</span>' : '';
     var backs = '<span class="mini-backs" aria-hidden="true"><i class="mini-back"></i><i class="mini-back"></i><i class="mini-back"></i><i class="mini-back"></i></span>';
     return '<div class="opp-head">' +
-      '<span class="avatar" aria-hidden="true">' + (seat === 1 ? '岚' : 'K') + '</span>' +
-      '<div class="opp-id"><span class="opp-name">' + AI_NAMES[seat] + '</span>' + badge + '</div>' +
+      '<span class="avatar" aria-hidden="true" style="background:linear-gradient(180deg,' + ai.colorA + ',' + ai.colorB + ');color:' + ai.ink + '">' + ai.glyph + '</span>' +
+      '<div class="opp-id"><span class="opp-name">' + ai.name + '</span>' + badge + '</div>' +
       '</div>' +
-      '<div class="opp-meta">' + backs + '<span>剩 <b>' + p.hand.length + '</b> 张</span></div>' + bubble;
+      '<div class="opp-meta">' + backs + '<span class="ai-trait" title="' + ai.tagline + '">' + ai.title + '</span><span>剩 <b>' + p.hand.length + '</b> 张</span></div>' + bubble;
   }
 
   function centerHTML() {
     if (S.phase === 'bidding' || S.phase === 'idle') {
-      var who = S.phase === 'bidding' ? AI_NAMES[S.bid.turn] : '';
+      var who = S.phase === 'bidding' ? seatName(S.bid.turn) : '';
       var sub = S.phase === 'bidding' ? (S.bid.turn === 0 ? '轮到你叫地主 · 选择 1–3 分，或不叫' : '等待 ' + who + ' 叫地主') : '正在重新发牌…';
       return '<div class="center-ornament">叫 地 主</div>' +
         '<div class="center-message">一 决 高 下</div>' +
@@ -1344,10 +1547,10 @@ body.muted .icon-btn .ico-off{display:block}
     if (S.phase === 'playing') {
       if (S.lastPlay) {
         var lp = S.lastPlay;
-        return '<div class="play-owner"><b>' + AI_NAMES[lp.seat] + '</b><span>打出</span><span class="combo-chip">' + comboLabel(lp.combo) + '</span></div>' +
+        return '<div class="play-owner"><b>' + seatName(lp.seat) + '</b><span>打出</span><span class="combo-chip">' + comboLabel(lp.combo) + '</span></div>' +
           '<div class="played-cards" id="playedCards">' + lp.cards.map(function (c) { return cardHTML(c, 'mcard'); }).join('') + '</div>';
       }
-      var leader = S.turn === 0 ? '你' : AI_NAMES[S.turn];
+      var leader = seatName(S.turn);
       return '<div class="center-ornament">新 一 轮</div>' +
         '<div class="center-message small">' + leader + ' 先出牌</div>' +
         '<p class="center-sub">' + (S.turn === 0 ? '拥有牌权 · 可以出任意合法牌型' : '等待 ' + leader + ' 领出这一轮') + '</p>';
@@ -1428,7 +1631,7 @@ body.muted .icon-btn .ico-off{display:block}
 
     if (p === 'bidding') {
       var myBidTurn = S.bid.turn === 0;
-      var who = AI_NAMES[S.bid.turn];
+      var who = seatName(S.bid.turn);
       var txt;
       if (myBidTurn) txt = S.bid.highest > 0 ? '轮到你叫地主 · 当前最高 ' + S.bid.highest + ' 分' : '轮到你叫地主 · 选择叫分，或不叫';
       else txt = who + ' 正在叫地主' + (S.bid.highest > 0 ? ' · 当前最高 ' + S.bid.highest + ' 分' : '…');
@@ -1448,12 +1651,12 @@ body.muted .icon-btn .ico-off{display:block}
           else if (S.lastPlay && !canBeat(cb, S.lastPlay.combo)) { line = '已选「' + comboLabel(cb) + '」· 压不过上一手'; cls = 'warn'; }
           else { line = '已选「' + comboLabel(cb) + '」· 可以出牌'; cls = 'good'; }
         } else if (S.lastPlay) {
-          line = '轮到你出牌 · 需要压过 ' + AI_NAMES[S.lastPlay.seat] + ' 的「' + comboLabel(S.lastPlay.combo) + '」';
+          line = '轮到你出牌 · 需要压过 ' + seatName(S.lastPlay.seat) + ' 的「' + comboLabel(S.lastPlay.combo) + '」';
         } else {
           line = '轮到你出牌 · 你拥有牌权，可以出任意合法牌型';
         }
       } else {
-        line = AI_NAMES[S.turn] + ' 正在思考…';
+        line = seatName(S.turn) + ' 正在思考…';
       }
       els.playLine.className = 'turn-line' + (cls ? ' ' + cls : '');
       els.playLineText.textContent = line;
@@ -1467,6 +1670,7 @@ body.muted .icon-btn .ico-off{display:block}
   }
 
   function render(focusCardId) {
+    if (S.simulating) return;
     var p = S.players.length ? S.players[0] : null;
     if (!p) return;
 
@@ -1509,13 +1713,31 @@ body.muted .icon-btn .ico-off{display:block}
   /* ====================================================================
    * 发牌、叫地主与出牌流程
    * ==================================================================== */
-  function newRound(silent) {
+  function chooseLineup(samePlayers) {
+    var count = AI_ROSTER.length;
+    if (samePlayers && S.players[1] && S.players[1].ai && S.players[2] && S.players[2].ai) {
+      return [S.players[1].ai, S.players[2].ai];
+    }
+    var cursor = S.rosterCursor % count, pair;
+    if (S.preferredLineup && AI_BY_ID[S.preferredLineup[0]] && AI_BY_ID[S.preferredLineup[1]]) {
+      pair = [AI_BY_ID[S.preferredLineup[0]], AI_BY_ID[S.preferredLineup[1]]];
+    } else {
+      pair = [AI_ROSTER[cursor], AI_ROSTER[(cursor + 1) % count]];
+    }
+    S.rosterCursor = (cursor + 2) % count;
+    return pair;
+  }
+
+  function newRound(silent, samePlayers) {
     clearTimeout(aiTimer);
     clearTimeout(redealTimer);
     S.roundId++;
     var deck = shuffle(ALL_CARDS.slice());
+    var pair = chooseLineup(!!samePlayers);
     S.players = [0, 1, 2].map(function (seat) {
-      return { seat:seat, name:AI_NAMES[seat], hand:sortHand(deck.slice(seat * 17, seat * 17 + 17)), role:null };
+      var profile = seat === 0 ? null : pair[seat - 1];
+      return { seat:seat, name:seat === 0 ? '你' : profile.name, ai:profile, aiId:profile ? profile.id : null,
+        hand:sortHand(deck.slice(seat * 17, seat * 17 + 17)), role:null };
     });
     S.bottom = sortHand(deck.slice(51));
     S.bottomRevealed = false;
@@ -1534,10 +1756,15 @@ body.muted .icon-btn .ico-off{display:block}
     S.hints = [];
     S.hintPos = 0;
     S.result = null;
+    S.rosterSelection = [];
     if (els.resultModal) els.resultModal.hidden = true;
     if (els.rulesModal) els.rulesModal.hidden = true;
+    if (els.rosterModal) els.rosterModal.hidden = true;
     render();
-    if (!silent) sfx('deal');
+    if (!silent) {
+      sfx('deal');
+      toast('本桌牌友：' + pair[0].name + '（' + pair[0].title + '） · ' + pair[1].name + '（' + pair[1].title + '）');
+    }
   }
 
   function assignLandlord(seat) {
@@ -1559,7 +1786,7 @@ body.muted .icon-btn .ico-off{display:block}
     S.hintPos = 0;
     sfx('landlord');
     render();
-    toast(AI_NAMES[seat] + (seat === 0 ? ' 成为地主 · 底牌已入手' : ' 成为地主 · 底牌已亮出'));
+    toast(seatName(seat) + (seat === 0 ? ' 成为地主 · 底牌已入手' : ' 成为地主 · 底牌已亮出'));
     scheduleAI();
   }
 
@@ -1587,7 +1814,7 @@ body.muted .icon-btn .ico-off{display:block}
       toast('三家都不叫 · 重新发牌');
       var rid = S.roundId;
       redealTimer = setTimeout(function () {
-        if (rid === S.roundId && S.phase === 'idle') newRound();
+        if (rid === S.roundId && S.phase === 'idle') newRound(false, true);
       }, 950);
       return true;
     }
@@ -1656,7 +1883,7 @@ body.muted .icon-btn .ico-off{display:block}
       S.lastActions = [null, null, null];
       S.turn = leader;
       if (leader === 0) { S.hints = []; S.hintPos = 0; }
-      toast(AI_NAMES[leader] + (leader === 0 ? ' 获得牌权 · 你先出' : ' 获得牌权'));
+      toast(seatName(leader) + (leader === 0 ? ' 获得牌权 · 你先出' : ' 获得牌权'));
     } else {
       S.turn = (seat + 1) % 3;
     }
@@ -1699,8 +1926,10 @@ body.muted .icon-btn .ico-off{display:block}
       score:S.score
     };
     save();
-    render();
-    showResult();
+    if (!S.simulating) {
+      render();
+      showResult();
+    }
   }
 
   function fillResultCard() {
@@ -1776,9 +2005,10 @@ body.muted .icon-btn .ico-off{display:block}
         return false;
       }
       var handCnt = rankCounts(S.players[0].hand);
-      moves.sort(function (a, b) {
-        return (prev ? followScore(a, handCnt) - followScore(b, handCnt) : leadScore(a, handCnt) - leadScore(b, handCnt));
+      moves.forEach(function (m) {
+        m._hintScore = prev ? followScore(m, handCnt, AI_BY_ID.alan) : leadScore(m, handCnt, AI_BY_ID.alan);
       });
+      moves.sort(function (a, b) { return a._hintScore - b._hintScore; });
       S.hints = moves;
       S.hintPos = 0;
     }
@@ -1791,6 +2021,33 @@ body.muted .icon-btn .ico-off{display:block}
     return true;
   }
 
+  function aiStatFor(player) {
+    if (!player || !player.ai) return null;
+    var id = player.ai.id;
+    if (!S.aiStats[id]) {
+      S.aiStats[id] = { turns:0, bids:0, calls:0, bidPoints:0, leads:0, followTurns:0, follows:0, passes:0, bombs:0, finishes:0, partnerOvertakes:0 };
+    }
+    return S.aiStats[id];
+  }
+  function recordAIBid(seat, value) {
+    var st = aiStatFor(S.players[seat]);
+    if (!st) return;
+    st.bids++;
+    if (value > 0) { st.calls++; st.bidPoints += value; }
+  }
+  function recordAIMove(seat, move, wasLead, wasTeammateLead) {
+    var st = aiStatFor(S.players[seat]);
+    if (!st) return;
+    st.turns++;
+    if (wasLead) st.leads++; else st.followTurns++;
+    if (move) {
+      if (!wasLead) st.follows++;
+      if (isSpecialMove(move)) st.bombs++;
+      if (move.cards.length === S.players[seat].hand.length) st.finishes++;
+      if (wasTeammateLead) st.partnerOvertakes++;
+    } else st.passes++;
+  }
+
   function scheduleAI() {
     clearTimeout(aiTimer);
     var rid = S.roundId;
@@ -1799,14 +2056,19 @@ body.muted .icon-btn .ico-off{display:block}
       if (bt === 0) return;
       aiTimer = setTimeout(function () {
         if (rid !== S.roundId || S.phase !== 'bidding' || S.bid.turn !== bt) return;
-        placeBid(bt, aiBidValue(bt));
+        var val = aiBidValue(bt);
+        recordAIBid(bt, val);
+        placeBid(bt, val);
       }, 680 + Math.random() * 320);
     } else if (S.phase === 'playing') {
       var t = S.turn;
       if (t === 0) return;
       aiTimer = setTimeout(function () {
         if (rid !== S.roundId || S.phase !== 'playing' || S.turn !== t) return;
+        var wasLead = !S.lastPlay;
+        var mateLead = !wasLead && S.players[t].role === 'farmer' && S.players[S.lastPlay.seat].role === 'farmer' && S.lastPlay.seat !== t;
         var move = chooseAIMove(t);
+        recordAIMove(t, move, wasLead, mateLead);
         if (move) doPlay(t, move.cards);
         else doPass(t);
       }, 720 + Math.random() * 360);
@@ -1833,8 +2095,71 @@ body.muted .icon-btn .ico-off{display:block}
   function openRules() { els.rulesModal.hidden = false; try { els.closeRules.focus(); } catch (e) { } }
   function closeRules() { els.rulesModal.hidden = true; }
 
+  function fillRulesRoster() {
+    if (!els.rulesRoster) return;
+    els.rulesRoster.innerHTML = AI_ROSTER.map(function (ai) {
+      return '<li><b>' + ai.name + ' · ' + ai.title + '</b>：' + ai.tagline + '</li>';
+    }).join('');
+  }
+  function rosterCardHTML(ai) {
+    var picked = S.rosterSelection.indexOf(ai.id) >= 0;
+    var tags = ai.badges.map(function (t) { return '<span>' + t + '</span>'; }).join('');
+    return '<button type="button" class="roster-card' + (picked ? ' picked' : '') + '" data-ai="' + ai.id + '" aria-pressed="' + (picked ? 'true' : 'false') + '">' +
+      '<span class="avatar roster-avatar" aria-hidden="true" style="background:linear-gradient(180deg,' + ai.colorA + ',' + ai.colorB + ');color:' + ai.ink + '">' + ai.glyph + '</span>' +
+      '<span class="roster-info"><span class="roster-name-row"><span class="roster-name">' + ai.name + '</span><span class="roster-title">' + ai.title + '</span></span>' +
+      '<span class="roster-motto">' + ai.tagline + '</span><span class="roster-tags">' + tags + '</span></span>' +
+      '<span class="roster-check" aria-hidden="true">✓</span></button>';
+  }
+  function renderRosterModal() {
+    var a = S.players[1] && S.players[1].ai ? S.players[1].ai : AI_BY_ID.alan;
+    var b = S.players[2] && S.players[2].ai ? S.players[2].ai : AI_BY_ID.wanqing;
+    var mode = S.preferredLineup ? '已固定阵容' : '自动轮换中';
+    els.rosterCurrent.innerHTML = '<span>本桌牌友</span><b>' + a.name + ' · ' + a.title + '</b><span class="vs">×</span><b>' + b.name + ' · ' + b.title + '</b><span class="auto-mark">' + mode + '</span>';
+    els.rosterList.innerHTML = AI_ROSTER.map(rosterCardHTML).join('');
+    els.rosterPickCount.innerHTML = '已选 <b>' + S.rosterSelection.length + '</b> / 2 位';
+    els.startRosterBtn.disabled = S.rosterSelection.length !== 2;
+    els.autoRosterBtn.disabled = !S.preferredLineup;
+  }
+  function openRosterModal() {
+    var cur = [];
+    if (S.players[1] && S.players[1].aiId) cur.push(S.players[1].aiId);
+    if (S.players[2] && S.players[2].aiId) cur.push(S.players[2].aiId);
+    S.rosterSelection = cur.slice(0, 2);
+    renderRosterModal();
+    els.rosterModal.hidden = false;
+    try { els.closeRoster.focus(); } catch (e) { }
+  }
+  function closeRosterModal() { els.rosterModal.hidden = true; }
+  function toggleRosterPick(id) {
+    if (!AI_BY_ID[id]) return false;
+    var idx = S.rosterSelection.indexOf(id);
+    if (idx >= 0) S.rosterSelection.splice(idx, 1);
+    else {
+      if (S.rosterSelection.length >= 2) { toast('每桌只能选两位牌友，先取消一位'); return false; }
+      S.rosterSelection.push(id);
+    }
+    renderRosterModal();
+    return true;
+  }
+  function startRosterLineup() {
+    if (S.rosterSelection.length !== 2) { toast('请选满两位牌友'); return false; }
+    S.preferredLineup = S.rosterSelection.slice();
+    save();
+    closeRosterModal();
+    newRound();
+    return true;
+  }
+  function restoreAutoRoster() {
+    S.preferredLineup = null;
+    save();
+    closeRosterModal();
+    toast('已恢复自动轮换 · 下一局迎接新牌友');
+    return true;
+  }
+
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    if (!els.rosterModal.hidden) { if (e.key === 'Escape') { closeRosterModal(); } return; }
     if (!els.rulesModal.hidden) { if (e.key === 'Escape') { closeRules(); } return; }
     if (!els.resultModal.hidden) { if (e.key === 'Escape') { e.preventDefault(); dismissResult(); } return; }
     var k = e.key;
@@ -1868,6 +2193,15 @@ body.muted .icon-btn .ico-off{display:block}
     els.youStatus = byId('youStatus');
     els.hand = byId('hand');
     els.roundMeta = byId('roundMeta');
+    els.rosterBtn = byId('rosterBtn');
+    els.rosterModal = byId('rosterModal');
+    els.closeRoster = byId('closeRoster');
+    els.rosterCurrent = byId('rosterCurrent');
+    els.rosterList = byId('rosterList');
+    els.rosterPickCount = byId('rosterPickCount');
+    els.startRosterBtn = byId('startRosterBtn');
+    els.autoRosterBtn = byId('autoRosterBtn');
+    els.rulesRoster = byId('rulesRoster');
     els.bidDock = byId('bidDock');
     els.bidLineText = byId('bidLineText');
     els.bidPass = byId('bidPass');
@@ -1902,6 +2236,7 @@ body.muted .icon-btn .ico-off{display:block}
 
     load();
     document.body.classList.toggle('muted', !S.sound);
+    fillRulesRoster();
 
     els.hand.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.pcard') : null;
@@ -1919,6 +2254,15 @@ body.muted .icon-btn .ico-off{display:block}
     els.closeResult.addEventListener('click', dismissResult);
     els.dismissResult.addEventListener('click', dismissResult);
     els.againResult.addEventListener('click', function () { newRound(); });
+    els.rosterBtn.addEventListener('click', openRosterModal);
+    els.closeRoster.addEventListener('click', closeRosterModal);
+    els.startRosterBtn.addEventListener('click', startRosterLineup);
+    els.autoRosterBtn.addEventListener('click', restoreAutoRoster);
+    els.rosterList.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.roster-card') : null;
+      if (btn) toggleRosterPick(btn.getAttribute('data-ai'));
+    });
+    els.rosterModal.addEventListener('click', function (e) { if (e.target === els.rosterModal) closeRosterModal(); });
 
     var soundBtns = document.querySelectorAll('.sound-toggle');
     for (var i = 0; i < soundBtns.length; i++) soundBtns[i].addEventListener('click', toggleSound);
@@ -1958,23 +2302,33 @@ body.muted .icon-btn .ico-off{display:block}
   }
   function simulateRounds(count) {
     var results = [], n;
-    for (n = 0; n < count; n++) {
-      newRound(true);
-      var guard = 0;
-      while (S.phase !== 'over' && guard++ < 2500) {
-        if (S.phase === 'idle') { newRound(true); continue; }
-        if (S.phase === 'bidding') {
-          var s = S.bid.turn;
-          placeBid(s, aiBidValue(s));
-        } else if (S.phase === 'playing') {
-          var t = S.turn;
-          var mv = chooseAIMove(t);
-          if (mv) { if (!doPlay(t, mv.cards)) throw new Error('模拟出牌被拒绝: ' + mv.combo.type); }
-          else { if (!doPass(t)) throw new Error('模拟无法不出: seat ' + t + ' phase ' + S.phase); }
-        } else break;
+    S.simulating = true;
+    try {
+      for (n = 0; n < count; n++) {
+        newRound(true);
+        var guard = 0;
+        while (S.phase !== 'over' && guard++ < 2500) {
+          if (S.phase === 'idle') { newRound(true, true); continue; }
+          if (S.phase === 'bidding') {
+            var s = S.bid.turn;
+            var val = aiBidValue(s);
+            recordAIBid(s, val);
+            placeBid(s, val);
+          } else if (S.phase === 'playing') {
+            var t = S.turn;
+            var wasLead = !S.lastPlay;
+            var mateLead = !wasLead && S.players[t].role === 'farmer' && S.players[S.lastPlay.seat].role === 'farmer' && S.lastPlay.seat !== t;
+            var mv = chooseAIMove(t);
+            recordAIMove(t, mv, wasLead, mateLead);
+            if (mv) { if (!doPlay(t, mv.cards)) throw new Error('模拟出牌被拒绝: ' + mv.combo.type); }
+            else { if (!doPass(t)) throw new Error('模拟无法不出: seat ' + t + ' phase ' + S.phase); }
+          } else break;
+        }
+        if (S.phase !== 'over' || !S.result) throw new Error('模拟牌局未在步数上限内结束 (round ' + n + ', turn ' + S.turn + ')');
+        results.push({ winner:S.result.winner, landlord:S.landlord, humanWin:S.result.humanWin, delta:S.result.delta, mult:S.result.mult, spring:S.result.spring, guard:guard });
       }
-      if (S.phase !== 'over' || !S.result) throw new Error('模拟牌局未在步数上限内结束 (round ' + n + ', turn ' + S.turn + ')');
-      results.push({ winner:S.result.winner, landlord:S.landlord, humanWin:S.result.humanWin, delta:S.result.delta, mult:S.result.mult, spring:S.result.spring, guard:guard });
+    } finally {
+      S.simulating = false;
     }
     newRound(true);
     return results;
@@ -1991,9 +2345,15 @@ body.muted .icon-btn .ico-off{display:block}
         lastPlay:S.lastPlay ? { seat:S.lastPlay.seat, type:S.lastPlay.combo.type, len:S.lastPlay.combo.len, mainRank:S.lastPlay.combo.mainRank, cards:S.lastPlay.cards.map(function (c) { return c.id; }) } : null,
         passes:S.passes, selected:Array.from(S.selected), hintCount:S.hints.length,
         result:S.result ? JSON.parse(JSON.stringify(S.result)) : null,
-        stats:JSON.parse(JSON.stringify(S.stats)), sound:S.sound
+        stats:JSON.parse(JSON.stringify(S.stats)), sound:S.sound,
+        ai:S.players.map(function (p) { return p && p.ai ? { id:p.ai.id, name:p.ai.name, title:p.ai.title, tagline:p.ai.tagline, badges:p.ai.badges.slice(), aggression:p.ai.aggression, bidScale:p.ai.bidScale, patience:p.ai.patience, bombAt:p.ai.bombAt } : null; }),
+        rosterCount:AI_ROSTER.length, rosterCursor:S.rosterCursor,
+        preferredLineup:S.preferredLineup ? S.preferredLineup.slice() : null,
+        rosterSelection:S.rosterSelection.slice(),
+        aiStats:JSON.parse(JSON.stringify(S.aiStats))
       };
     },
+    getRoster: function () { return JSON.parse(JSON.stringify(AI_ROSTER)); },
     newRound: function () { newRound(); },
     bid: humanBid,
     toggle: toggleCard,

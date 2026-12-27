@@ -13,7 +13,7 @@ const verbose = process.argv.indexOf('-v') >= 0 || process.argv.indexOf('--verbo
 const ORDER = [
   'offline_test.js', 'version_test.js', 'doc_test.js', 'preview_test.js', 'protocol_test.js', 'account_test.js', 'board_test.js', 'cover_test.js',
   'render_test.js', 'smoke_test.js', 'input_state_test.js', 'shotgun_test.js', 'combat_test.js',
-  'feature_test.js', 'tutorial_test.js', 'hub_test.js', 'newfeatures_test.js', 'fire_acc_test.js',
+  'feature_test.js', 'tutorial_test.js', 'hub_test.js', 'newfeatures_test.js', 'fire_acc_test.js', 'combat_logic_test.js',
   'squad_test.js', 'street_test.js', 'meta_test.js', 'maps_test.js', 'path_test.js',
   'wall_test.js', 'perf_test.js',
 ];
