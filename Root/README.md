@@ -295,7 +295,8 @@ SELFTEST DONE: steps=11 fails=0
   - **真性格参数驱动**：`bidScale` 叫分胆量、`aggression` 风险偏好、`chainBias / groupBias` 长牌链与组牌奖励、`structureCare` 拆牌惩罚、`patience` 跟牌耐心、`bombAt` 炸弹时机、`partnerRespect` 队友协作。先预计算每手评分再排序，去掉随机 comparator；跟牌代价过高按性格选择不出；按对手余牌数决定炸弹；部分性格会低成本抢队友牌权，多数让牌。
   - **牌友簿**：牌桌顶栏新增「牌友 8」按钮；弹窗内八张性格卡显示完整介绍与打法标签，可预选当前本桌两位、换选任意两位并「按此阵容开新局」固定阵容（写入本机 `vegas.doudizhu.v1` 存档，刷新仍保留）；可「恢复自动轮换」。不指定时每局轮换两位，四局八人全部登场。对手面板显示各自头像与流派标签，规则弹窗补八位性格说明。
   - 自动对局模拟支持跳过渲染 / 音效 / 写盘，行为统计：960 局全完成；叫分率、主动领出、留牌不出、炸弹次数、抢队友牌权五类指标都能区分不同性格，非只换皮肤。手机 390×844 牌友簿单列可滚动，底部按钮始终在视口内。
-  - 验证：Node **143/143、33/33、15/15**；无头 Edge 牌房整合 **45/45**、比大小 19/19、黑杰克 9/9、斗地主专项 64 项旧回归 + 性格牌友 / 牌友簿 / 行为统计 24 项新断言全过；`las-vegas` 独立单文件 `tests/static.mjs` 23/23、`tests/browser.mjs` 36/36。本地构建 v1.7 与独立 v1.1 包（未推送 GitHub）。
+  - 验证：Node **143/143、33/33、15/15**；无头 Edge 牌房整合 **45/45**、比大小 19/19、黑杰克 9/9、斗地主专项 64 项旧回归 + 性格牌友 / 牌友簿 / 行为统计 24 项新断言全过；`las-vegas` 独立单文件 `tests/static.mjs` 23/23、`tests/browser.mjs` 36/36。
+  - **2026-12-27 已上线 GitHub**：`EndlessField/EASY-Game-Hall` main / 标签 v1.7 = `22dde6614dd4b11740dfa5ec67c0c9bcc56c9299`（[Release v1.7](https://github.com/EndlessField/EASY-Game-Hall/releases/tag/v1.7)）；独立 `EndlessField/las-vegas` main / 标签 v1.1 = `d7463adfa774d2efcb3b0070cb2337a19edd113b`（[Release v1.1](https://github.com/EndlessField/las-vegas/releases/tag/v1.1)），Pages <https://endlessfield.github.io/las-vegas/> 已更新为 v1.1（374,450 B，SHA256 `3596f2ecd478461a85638ccbd5d70677d60be64e261d0c95ad7869b4d5f6c735`）。
 - **v15**：安装包 **1.6** —— **三桌并入拉斯维加斯，一房一卡**。
   - 大厅清单从 14 条收回 **12 条（8 网页 + 4 EXE）**：`highlow`、`doudizhu` 两个独立条目移除；《拉斯维加斯》仍是唯一入口卡，文案改为「一房三桌」。
   - `game\拉斯维加斯.html` 升级为牌房入口：LAS VEGAS 主视觉、三张入口卡（黑杰克 / 比大小 / 斗地主）、统一的常驻顶栏标签、音效 / 规则按钮与牌房首页返回键；三桌为同一父页面下的独立嵌入式牌桌，切换不重载、牌局与战绩保留。
